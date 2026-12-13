@@ -30,7 +30,7 @@ export async function GET() {
     return new NextResponse(ics, {
       headers: {
         "Content-Type": "text/calendar; charset=utf-8",
-        "Content-Disposition": 'attachment; filename="dealership-events.ics"',
+        "Content-Disposition": 'attachment; filename="museum-events.ics"',
         "Cache-Control": "no-store",
       },
     });

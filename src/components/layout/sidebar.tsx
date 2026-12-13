@@ -6,13 +6,11 @@ import {
   useSearchParams,
   type ReadonlyURLSearchParams,
 } from "next/navigation";
-import { switchOrganization } from "@/app/actions/switch-organization-action";
 import { useAppRole } from "@/contexts/app-role-context";
-import { useCurrentOrganization } from "@/contexts/current-organization-context";
 import { buttonStyles } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
-import type { Organization } from "@/types/database";
+import { MUSEUM_CAMPUS_NAME, MUSEUM_PRODUCT_NAME } from "@/lib/museum";
 import {
   SidebarLogoLink,
   SidebarNavLink,
@@ -83,52 +81,6 @@ function isNavItemActive(
 interface SidebarProps {
   mobileOpen: boolean;
   onClose: () => void;
-}
-
-/** Matches seeded `Milwaukee Harley-Davidson` (hyphen spelling) — not West Bend etc. */
-function isMilwaukeeHarleyOrganization(org: Organization | null): boolean {
-  const name = org?.name?.trim().toLowerCase() ?? "";
-  return name.startsWith("milwaukee");
-}
-
-function SidebarDealershipSwitcher() {
-  const { currentOrganization, memberships } = useCurrentOrganization();
-  const otherDealerships = memberships.filter(
-    (o) => o.id !== currentOrganization?.id
-  );
-
-  if (memberships.length === 0) {
-    return null;
-  }
-
-  return (
-    <div className="mx-3 rounded-xl border border-border-subtle bg-surface-base/45 p-3 shadow-[var(--shadow-card)] backdrop-blur-sm">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-harley-text-muted">
-        Organization
-      </p>
-      <p
-        className="mt-1 truncate text-sm font-semibold text-harley-text"
-        title={currentOrganization?.name ?? undefined}
-      >
-        {currentOrganization?.name ?? "No organization"}
-      </p>
-      {otherDealerships.length > 0 ? (
-        <div className="mt-3 space-y-1">
-          {otherDealerships.map((org) => (
-            <form key={org.id} action={switchOrganization}>
-              <input type="hidden" name="organizationId" value={org.id} />
-              <button
-                type="submit"
-                className="w-full rounded-md px-2 py-1.5 text-left text-xs font-medium text-harley-text-muted transition-colors duration-100 hover:bg-surface-raised/85 hover:text-harley-orange"
-              >
-                {org.name}
-              </button>
-            </form>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
 }
 
 function SidebarNav({
@@ -214,8 +166,6 @@ function SidebarNav({
 
 export function Sidebar({ mobileOpen, onClose }: SidebarProps) {
   const { isAdmin, canManageEvents } = useAppRole();
-  const { currentOrganization } = useCurrentOrganization();
-  const showMkeLogo = isMilwaukeeHarleyOrganization(currentOrganization);
 
   return (
     <>
@@ -245,31 +195,17 @@ export function Sidebar({ mobileOpen, onClose }: SidebarProps) {
           </button>
         </div>
 
-        {(showMkeLogo || canManageEvents) && (
-          <div className="space-y-4 px-3 pb-2 pt-5">
-            {showMkeLogo && (
-              <div className="flex justify-center px-1">
-                <img
-                  src="/MKElogo.png"
-                  alt="Milwaukee Harley-Davidson"
-                  className="mx-auto h-auto max-h-[8.5rem] w-auto max-w-full object-contain"
-                  width={416}
-                  height={136}
-                  decoding="async"
-                />
-              </div>
-            )}
-            {canManageEvents ? (
-              <SidebarNavLink
-                href="/events/new"
-                onClick={onClose}
-                icon={PlusCircle}
-                label="New Event"
-                className={`${buttonStyles.primary("md")} w-full`}
-              />
-            ) : null}
+        {canManageEvents ? (
+          <div className="px-3 pb-2 pt-5">
+            <SidebarNavLink
+              href="/events/new"
+              onClick={onClose}
+              icon={PlusCircle}
+              label="New Event"
+              className={`${buttonStyles.primary("md")} w-full`}
+            />
           </div>
-        )}
+        ) : null}
 
         <div className="flex-1 flex flex-col min-h-0 min-w-0">
           <Suspense
@@ -290,11 +226,16 @@ export function Sidebar({ mobileOpen, onClose }: SidebarProps) {
           </Suspense>
         </div>
 
-        <div className="mt-auto shrink-0 space-y-3 border-t border-border-subtle pb-4 pt-3">
-          <SidebarDealershipSwitcher />
-          <p className="px-5 text-center text-[10px] text-harley-text-muted/50">
-            1903 Events OS
-          </p>
+        <div className="mt-auto shrink-0 border-t border-border-subtle px-3 pb-4 pt-3">
+          <div className="rounded-xl border border-border-subtle bg-surface-base/55 px-3 py-3">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-harley-orange">
+              Campus
+            </p>
+            <p className="mt-1 font-display-heading text-sm font-semibold leading-tight text-harley-text">
+              {MUSEUM_CAMPUS_NAME}
+            </p>
+            <p className="mt-0.5 text-xs text-harley-text-muted">{MUSEUM_PRODUCT_NAME}</p>
+          </div>
         </div>
       </aside>
     </>

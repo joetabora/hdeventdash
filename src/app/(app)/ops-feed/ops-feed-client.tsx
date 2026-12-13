@@ -208,7 +208,7 @@ export function OpsFeedClient({
           <EmptyState
             icon={Radio}
             title="No entries yet"
-            description="Capture quick notes above — they anchor to dealerships and searchable tags."
+            description="Capture quick notes above. They stay with the Harley-Davidson Museum and can be tagged."
           />
         ) : null}
 

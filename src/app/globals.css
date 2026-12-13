@@ -30,6 +30,9 @@
   --color-harley-orange: #ff5a1f;
   --color-harley-orange-light: #ff8a4c;
   --color-harley-orange-dark: #d44812;
+  /* Private / 1903 track — brass, distinct from the public orange */
+  --color-museum-brass: #e4d2b0;
+  --color-museum-brass-dark: #8c7352;
 
   /* Surfaces — deeper charcoal with a warm steel cast */
   --color-harley-black: #070708;

@@ -27,7 +27,7 @@ import { Filters } from "@/components/dashboard/filters";
 import { DashboardMetrics } from "@/components/dashboard/metrics";
 import { RoiTrendsCard } from "@/components/dashboard/roi-trends-card";
 import { AnalyticsDashboard } from "@/components/dashboard/analytics-dashboard";
-import { MuseumSnapshot } from "@/components/dashboard/museum-snapshot";
+import { MuseumSnapshot, TrackSwitch } from "@/components/dashboard/museum-snapshot";
 import { trackOf } from "@/lib/museum";
 import type { EventTrack } from "@/types/database";
 import { Card } from "@/components/ui/card";
@@ -240,28 +240,12 @@ export function DashboardContent({
         }
       />
 
-      <div className="flex flex-wrap gap-2">
-        {(
-          [
-            ["all", "All tracks"],
-            ["public", "Public / Consumer"],
-            ["private", "Private / 1903"],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => pushDashboard({ track: id })}
-            className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
-              trackFilter === id
-                ? "bg-harley-orange text-white"
-                : "border border-border-subtle bg-surface-overlay/70 text-harley-text-muted hover:text-harley-text"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <TrackSwitch
+        value={trackFilter}
+        publicCount={events.filter((event) => trackOf(event) === "public").length}
+        privateCount={events.filter((event) => trackOf(event) === "private").length}
+        onChange={(track) => pushDashboard({ track })}
+      />
 
       <MuseumSnapshot events={events} sponsorshipValue={sponsorshipValue} />
 

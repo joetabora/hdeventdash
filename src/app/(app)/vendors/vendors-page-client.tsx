@@ -159,7 +159,7 @@ export function VendorsPageClient({
       <PageHeader
         title="Vendors"
         kicker="Network"
-        description="Shared directory across dealerships — attach vendors to events from each event page."
+        description="Museum vendor directory. Attach a vendor from the event page when the night needs them."
         actions={
           <Button onClick={() => setModalOpen(true)} className="shrink-0">
             <PlusCircle className="w-4 h-4" />

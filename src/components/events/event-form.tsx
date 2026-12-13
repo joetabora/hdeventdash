@@ -399,7 +399,7 @@ export function EventForm({
         label="Event Purpose & Goals"
         value={eventGoals}
         onChange={(e) => setEventGoals(e.target.value)}
-        placeholder="e.g. Drive dealership traffic, increase sales in MotorClothes & Parts, GOAL: 35 QR Scans"
+        placeholder="e.g. Fill Rumble for Thursday Bike Night, welcome first-time museum guests, GOAL: 35 QR scans"
         rows={3}
       />
 

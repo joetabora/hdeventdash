@@ -181,17 +181,46 @@ export function SponsorshipsPageClient({
         </Card>
       ) : null}
 
-      <div className="space-y-3">
-        {sponsors.map((sponsor) => (
+      {schemaReady && sponsors.length === 0 && !draft ? (
+        <Card padding="lg" className="border-dashed">
+          <p className="font-display-heading text-lg font-semibold text-harley-text">
+            No partners on the books yet
+          </p>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-harley-text-muted">
+            Add a title sponsor for a public night, or a renewal for the demo fleet. Each card
+            shows status, value, and the museum events they support.
+          </p>
+        </Card>
+      ) : null}
+
+      <div className="grid gap-3 lg:grid-cols-2">
+        {sponsors.map((sponsor) => {
+          const statusLabel =
+            SPONSOR_STATUSES.find((status) => status.value === sponsor.status)?.label ??
+            sponsor.status;
+          const statusClass =
+            sponsor.status === "active"
+              ? "bg-harley-success/15 text-harley-success"
+              : sponsor.status === "renewal"
+                ? "bg-museum-brass/15 text-museum-brass"
+                : "bg-surface-base text-harley-text-muted";
+          return (
           <Card key={sponsor.id} padding="lg" variant="glass">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="font-display-heading text-lg font-semibold text-harley-text">{sponsor.name}</h2>
-                <p className="mt-1 text-sm text-harley-text-muted">
-                  {SPONSOR_STATUSES.find((status) => status.value === sponsor.status)?.label} · {formatUsd(sponsor.value)}
-                  {sponsor.contact_name ? ` · ${sponsor.contact_name}` : ""}
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display-heading text-lg font-semibold text-harley-text">{sponsor.name}</h2>
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] ${statusClass}`}>
+                    {statusLabel}
+                  </span>
+                </div>
+                <p className="metric-value mt-2 font-display-heading text-2xl text-harley-text">
+                  {formatUsd(sponsor.value)}
                 </p>
-                {sponsor.notes ? <p className="mt-2 max-w-2xl text-sm text-harley-text-muted">{sponsor.notes}</p> : null}
+                {sponsor.contact_name ? (
+                  <p className="mt-1 text-sm text-harley-text-muted">{sponsor.contact_name}</p>
+                ) : null}
+                {sponsor.notes ? <p className="mt-2 max-w-xl text-sm leading-relaxed text-harley-text-muted">{sponsor.notes}</p> : null}
               </div>
               {canManage ? (
                 <div className="flex gap-2">
@@ -221,7 +250,7 @@ export function SponsorshipsPageClient({
               ) : null}
             </div>
             {sponsor.events.length > 0 ? (
-              <ul className="mt-3 flex flex-wrap gap-2">
+              <ul className="mt-4 flex flex-wrap gap-2">
                 {sponsor.events.map((event) => (
                   <li key={event.event_id} className="rounded-full border border-border-subtle px-2.5 py-1 text-xs text-harley-text-muted">
                     {event.event_name}
@@ -229,9 +258,12 @@ export function SponsorshipsPageClient({
                   </li>
                 ))}
               </ul>
-            ) : null}
+            ) : (
+              <p className="mt-4 text-xs text-harley-text-muted">Not linked to an event yet.</p>
+            )}
           </Card>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

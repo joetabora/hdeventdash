@@ -127,7 +127,7 @@ export function UserManagementClient({
   async function handleDeleteUser(userId: string, email: string) {
     const ok = await confirm({
       title: "Remove user role?",
-      message: `Remove the role for "${email}" in this dealership? Their auth account is kept and they can be re-added later.`,
+      message: `Remove the role for "${email}" at the Harley-Davidson Museum? Their auth account is kept and they can be re-added later.`,
       confirmLabel: "Remove role",
     });
     if (!ok) return;

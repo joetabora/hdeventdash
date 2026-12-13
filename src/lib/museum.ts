@@ -1,6 +1,9 @@
 import type { Event, EventTrack } from "@/types/database";
 import { normalizeLocationKey } from "@/lib/location-key";
 
+export const MUSEUM_CAMPUS_NAME = "Harley-Davidson Museum";
+export const MUSEUM_PRODUCT_NAME = "1903 Events";
+
 export const MUSEUM_SPACES: { key: string; label: string; note: string }[] = [
   { key: "garage", label: "Garage", note: "Main hall for festivals, demos, and large receptions" },
   { key: "rumble", label: "Rumble", note: "Engine-room energy for bike nights and activations" },

@@ -78,7 +78,7 @@ function LoginPageInner() {
               <div className="flex items-center gap-3 rounded-xl border border-border-subtle bg-surface-overlay/75 p-4 shadow-[var(--shadow-card)]">
                 <ShieldCheck className="h-5 w-5 shrink-0 text-harley-success" aria-hidden />
                 <span className="text-sm text-harley-text-muted">
-                  Museum access stays scoped to the organization you sign in with.
+                  One campus: the Harley-Davidson Museum and its 1903 events.
                 </span>
               </div>
             </div>

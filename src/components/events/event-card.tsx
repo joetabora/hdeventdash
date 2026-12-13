@@ -16,59 +16,62 @@ interface EventCardProps {
 }
 
 export function EventCard({ event, compact = false, atRisk = false }: EventCardProps) {
+  const privateTrack = trackOf(event) === "private";
+
   return (
     <Link href={`/events/${event.id}`}>
       <Card
         padding="sm"
         hover
         interactive
-        className={`group ${atRisk ? "border-harley-danger/50" : ""}`}
+        className={`group border-l-2 ${
+          atRisk
+            ? "border-l-harley-danger"
+            : privateTrack
+              ? "border-l-museum-brass"
+              : "border-l-harley-orange"
+        }`}
       >
-        <div className="flex items-start justify-between gap-2 mb-2">
-          <h3 className="line-clamp-1 font-display-heading font-semibold text-harley-text transition-colors duration-200 group-hover:text-harley-orange">
+        <div className="mb-2 flex items-start justify-between gap-2">
+          <h3 className="line-clamp-2 font-display-heading text-[15px] font-semibold leading-snug text-harley-text transition-colors duration-200 group-hover:text-harley-orange">
             {event.name}
           </h3>
-          <div className="flex items-center gap-1.5 shrink-0">
-            {atRisk && (
-              <AlertTriangle className="w-4 h-4 text-harley-danger" />
-            )}
+          <div className="flex shrink-0 items-center gap-1.5">
+            {atRisk && <AlertTriangle className="h-4 w-4 text-harley-danger" />}
             {event.is_live_mode && (
-              <span className="w-2 h-2 rounded-full bg-harley-success animate-pulse" />
+              <span className="h-2 w-2 animate-pulse rounded-full bg-harley-success" />
             )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <StatusBadge status={event.status} />
-          <Badge variant={trackOf(event) === "private" ? "orange" : "muted"}>
-            {trackLabel(trackOf(event))}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge variant={privateTrack ? "warning" : "orange"}>
+            {privateTrack ? "Private" : "Public"}
           </Badge>
+          <StatusBadge status={event.status} />
           {atRisk && <Badge variant="danger">At Risk</Badge>}
         </div>
 
         {!compact && (
-          <div className="mt-3 space-y-1.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs text-harley-text-muted">
-                <CalendarDays className="w-3.5 h-3.5" />
-                <span>{format(parseISO(event.date), "MMM d, yyyy")}</span>
-              </div>
+          <dl className="mt-3 grid grid-cols-1 gap-1.5 text-xs text-harley-text-muted">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5">
+                <CalendarDays className="h-3.5 w-3.5" />
+                {format(parseISO(event.date), "MMM d, yyyy")}
+              </span>
               <DaysUntilEvent date={event.date} />
             </div>
-            {event.location && (
-              <div className="flex items-center gap-2 text-xs text-harley-text-muted">
-                <MapPin className="w-3.5 h-3.5" />
-                <span className="line-clamp-1">{event.location}</span>
-              </div>
-            )}
-            {event.owner && (
-              <div className="flex items-center gap-2 text-xs text-harley-text-muted">
-                <User className="w-3.5 h-3.5" />
-                <span className="line-clamp-1">{event.owner}</span>
-              </div>
-            )}
-          </div>
+            <div className="flex items-center gap-1.5">
+              <MapPin className="h-3.5 w-3.5 shrink-0" />
+              <span className="line-clamp-1">{event.location?.trim() || "Venue open"}</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <User className="h-3.5 w-3.5 shrink-0" />
+              <span className="line-clamp-1">{event.owner?.trim() || "Owner open"}</span>
+            </div>
+          </dl>
         )}
+        <span className="sr-only">{trackLabel(trackOf(event))}</span>
       </Card>
     </Link>
   );

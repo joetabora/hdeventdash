@@ -186,7 +186,7 @@ export function SettingsClient({
       <PageHeader
         kicker="Preferences"
         title="Settings"
-        description="Your account, notifications, and dealership configuration."
+        description="Your account, notifications, and the Harley-Davidson Museum campus."
       />
 
       <Card padding="md">
@@ -209,9 +209,9 @@ export function SettingsClient({
             </Badge>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-harley-text-muted">Dealership</span>
+            <span className="text-harley-text-muted">Campus</span>
             <span className="font-medium text-harley-text">
-              {organization?.name ?? "—"}
+              Harley-Davidson Museum
             </span>
           </div>
         </div>
@@ -319,12 +319,12 @@ export function SettingsClient({
         <Card padding="md">
           <SectionTitle
             icon={Building2}
-            title="Dealership settings"
-            description="Org-wide defaults. Visible to every member of this dealership."
+            title="Museum settings"
+            description="Campus defaults for 1903 Events. Visible to every member of the Harley-Davidson Museum."
           />
           <form onSubmit={handleSaveOrg} className="space-y-3">
             <Input
-              label="Dealership name"
+              label="Campus name"
               value={orgName}
               onChange={(e) => setOrgName(e.target.value)}
               maxLength={200}
@@ -345,7 +345,7 @@ export function SettingsClient({
             <div className="flex justify-end">
               <Button type="submit" disabled={savingOrg}>
                 {savingOrg ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                Save dealership settings
+                Save museum settings
               </Button>
             </div>
           </form>

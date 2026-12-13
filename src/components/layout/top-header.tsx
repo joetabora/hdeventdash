@@ -3,11 +3,11 @@
 import { useState, Suspense } from "react";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Menu, ChevronDown, LogOut, Building2, Settings } from "lucide-react";
+import { Menu, ChevronDown, LogOut, Settings } from "lucide-react";
 
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { useCurrentOrganization } from "@/contexts/current-organization-context";
 import { cn } from "@/lib/cn";
+import { MUSEUM_CAMPUS_NAME } from "@/lib/museum";
 import { shouldSuppressTopHeaderTitle } from "@/lib/navigation-chrome";
 
 interface TopHeaderProps {
@@ -16,10 +16,14 @@ interface TopHeaderProps {
 }
 
 const pageTitles: Record<string, string> = {
-  "/dashboard": "Events Dashboard",
+  "/dashboard": "Museum program",
   "/budget": "Budget",
   "/events/new": "Create New Event",
   "/vendors": "Vendors",
+  "/sponsorships": "Sponsorships",
+  "/venues": "Venues",
+  "/team": "Team",
+  "/ops-feed": "Ops Feed",
   "/admin/users": "User Management",
   "/settings": "Settings",
 };
@@ -29,7 +33,6 @@ function TopHeaderInner({ onMenuToggle, userEmail }: TopHeaderProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [menuOpen, setMenuOpen] = useState(false);
-  const { currentOrganization } = useCurrentOrganization();
 
   const dashboardView =
     pathname === "/dashboard" ? searchParams.get("view") : null;
@@ -74,15 +77,9 @@ function TopHeaderInner({ onMenuToggle, userEmail }: TopHeaderProps) {
                 {title}
               </h1>
             ) : null}
-            {currentOrganization?.name ? (
-              <span
-                className="inline-flex max-w-[min(14rem,calc(100vw-10rem))] items-center gap-1.5 truncate rounded-md border border-border-subtle bg-surface-overlay/88 px-2 py-0.5 text-xs font-medium text-harley-text-muted"
-                title={currentOrganization.name}
-              >
-                <Building2 className="h-3 w-3 shrink-0 text-harley-orange" />
-                {currentOrganization.name}
-              </span>
-            ) : null}
+            <span className="inline-flex max-w-[min(16rem,calc(100vw-10rem))] items-center truncate rounded-md border border-harley-orange/25 bg-harley-orange/10 px-2 py-0.5 text-xs font-medium text-harley-text">
+              {MUSEUM_CAMPUS_NAME}
+            </span>
           </div>
         </div>
       </div>

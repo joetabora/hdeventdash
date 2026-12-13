@@ -110,7 +110,7 @@ export default async function PublicEventPage({
         </div>
 
         <p className="mt-6 text-center text-xs text-harley-text-muted/70">
-          Questions? Contact the dealership directly.
+          Questions? Contact the Harley-Davidson Museum events team.
         </p>
       </div>
     </main>
