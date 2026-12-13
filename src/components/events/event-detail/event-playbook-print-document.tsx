@@ -333,16 +333,8 @@ export function EventPlaybookPrintDocument({
   return (
     <article className="event-playbook-print text-black bg-white">
       <header className="eprint-cover">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/MKElogo.png"
-          alt="Milwaukee Harley-Davidson"
-          className="eprint-header-logo h-auto w-auto max-h-[8.5rem] max-w-[15rem] object-contain"
-          width={416}
-          height={136}
-          decoding="async"
-        />
-        <p className="eprint-kicker">Milwaukee Harley-Davidson</p>
+        <p className="eprint-kicker">Harley-Davidson Museum</p>
+        <p className="text-sm font-semibold tracking-tight">1903 Events OS</p>
         <h1 className="eprint-title">Event Playbook</h1>
         <h2 className="eprint-event-name">{dash(event.name)}</h2>
         <dl className="eprint-meta">

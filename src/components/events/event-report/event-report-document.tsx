@@ -383,15 +383,14 @@ export function EventReportDocument({
             "linear-gradient(to bottom right, #141312, #1f1d1b, #2b2926)",
         }}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/MKElogo.png"
-          alt="Milwaukee Harley-Davidson"
-          className="ereport-header-logo pointer-events-none absolute right-6 top-6 z-10 h-auto w-auto max-h-[8.5rem] max-w-[15rem] object-contain sm:right-10 sm:top-8"
-          width={416}
-          height={136}
-          decoding="async"
-        />
+        <p className="pointer-events-none absolute right-6 top-6 z-10 text-right sm:right-10 sm:top-8">
+          <span className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-[#ff8533]">
+            H-D Museum
+          </span>
+          <span className="mt-1 block font-display-heading text-lg font-semibold text-white">
+            1903 Events OS
+          </span>
+        </p>
         <div
           className="pointer-events-none absolute inset-0 opacity-[0.12]"
           style={{
@@ -402,7 +401,7 @@ export function EventReportDocument({
         />
         <div className="relative">
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#ff8533]">
-            {model.organizationName ?? "Event operations"}
+            Harley-Davidson Museum
           </p>
           <p
             className="mt-3 text-[11px] font-medium uppercase tracking-[0.16em]"
@@ -451,8 +450,7 @@ export function EventReportDocument({
       </div>
 
       <footer className="ereport-footer border-t border-[#e8e4df] bg-[#faf9f7] px-6 py-4 text-center text-[10px] uppercase tracking-[0.12em] text-[#6b6560] sm:px-10">
-        Generated {generatedLabel}
-        {model.organizationName ? ` · ${model.organizationName}` : ""}
+        Generated {generatedLabel} · Harley-Davidson Museum
       </footer>
     </article>
   );
