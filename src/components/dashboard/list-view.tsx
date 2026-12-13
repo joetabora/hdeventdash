@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { Event } from "@/types/database";
+import { phaseById, resolvePhase, weeksOutLabel } from "@/lib/event-lifecycle";
+import { WeeklyStatusMark } from "@/components/events/weekly-status-mark";
 import { StatusBadge, Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -65,6 +67,9 @@ export function ListView({ events, atRiskIds, hasFilters, onClearFilters }: List
                 Owner
               </th>
               <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.06em] text-harley-text-muted">
+                Phase
+              </th>
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.06em] text-harley-text-muted">
                 Status
               </th>
               <th className="px-4 py-3"></th>
@@ -122,8 +127,13 @@ export function ListView({ events, atRiskIds, hasFilters, onClearFilters }: List
                       </span>
                     ) : null}
                   </td>
+                  <td className="px-4 py-3 text-sm text-harley-text">
+                    <p>{phaseById(resolvePhase(event)).short}</p>
+                    <p className="text-xs text-harley-text-muted">{weeksOutLabel(event.date)}</p>
+                  </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap items-center gap-2">
+                      <WeeklyStatusMark status={event.weekly_status} />
                       <StatusBadge status={event.status} />
                       {atRisk ? <Badge variant="danger">At Risk</Badge> : null}
                     </div>

@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { Event } from "@/types/database";
 import { trackLabel, trackOf } from "@/lib/museum";
-import { StatusBadge, Badge } from "@/components/ui/badge";
+import { phaseById, resolvePhase, weeksOutLabel, type LifecycleRollup } from "@/lib/event-lifecycle";
+import { WeeklyStatusMark } from "@/components/events/weekly-status-mark";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { CalendarDays, MapPin, User, AlertTriangle } from "lucide-react";
 import { format, parseISO } from "date-fns";
@@ -13,10 +15,12 @@ interface EventCardProps {
   event: Event;
   compact?: boolean;
   atRisk?: boolean;
+  rollup?: LifecycleRollup;
 }
 
-export function EventCard({ event, compact = false, atRisk = false }: EventCardProps) {
+export function EventCard({ event, compact = false, atRisk = false, rollup }: EventCardProps) {
   const privateTrack = trackOf(event) === "private";
+  const phase = phaseById(resolvePhase(event));
 
   return (
     <Link href={`/events/${event.id}`}>
@@ -48,9 +52,16 @@ export function EventCard({ event, compact = false, atRisk = false }: EventCardP
           <Badge variant={privateTrack ? "warning" : "orange"}>
             {privateTrack ? "Private" : "Public"}
           </Badge>
-          <StatusBadge status={event.status} />
+          <Badge variant="muted">{phase.short}</Badge>
+          <WeeklyStatusMark status={event.weekly_status} />
           {atRisk && <Badge variant="danger">At Risk</Badge>}
         </div>
+
+        <p className="mt-2 text-xs text-harley-text-muted">
+          {weeksOutLabel(event.date)}
+          {rollup ? ` · ${rollup.percent}% ready` : ""}
+          {rollup?.nextLabel ? ` · Next: ${rollup.nextLabel}` : ""}
+        </p>
 
         {!compact && (
           <dl className="mt-3 grid grid-cols-1 gap-1.5 text-xs text-harley-text-muted">

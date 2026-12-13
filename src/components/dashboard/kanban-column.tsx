@@ -3,6 +3,7 @@
 import { useDroppable } from "@dnd-kit/core";
 import { useDraggable } from "@dnd-kit/core";
 import { Event } from "@/types/database";
+import type { LifecycleRollup } from "@/lib/event-lifecycle";
 import { EventCard } from "@/components/events/event-card";
 
 interface KanbanColumnProps {
@@ -11,6 +12,7 @@ interface KanbanColumnProps {
   count: number;
   events: Event[];
   atRiskIds: Set<string>;
+  rollups?: Record<string, LifecycleRollup>;
   readOnly?: boolean;
 }
 
@@ -20,6 +22,7 @@ export function KanbanColumn({
   count,
   events,
   atRiskIds,
+  rollups,
   readOnly = false,
 }: KanbanColumnProps) {
   const { setNodeRef, isOver } = useDroppable({ id, disabled: readOnly });
@@ -52,6 +55,7 @@ export function KanbanColumn({
             key={event.id}
             event={event}
             atRisk={atRiskIds.has(event.id)}
+            rollup={rollups?.[event.id]}
             disabled={readOnly}
           />
         ))}
@@ -72,10 +76,12 @@ export function KanbanColumn({
 function DraggableEventCard({
   event,
   atRisk,
+  rollup,
   disabled,
 }: {
   event: Event;
   atRisk: boolean;
+  rollup?: LifecycleRollup;
   disabled?: boolean;
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } =
@@ -98,7 +104,7 @@ function DraggableEventCard({
         isDragging ? "opacity-30 scale-[0.98]" : "opacity-100"
       }`}
     >
-      <EventCard event={event} atRisk={atRisk} />
+      <EventCard event={event} atRisk={atRisk} rollup={rollup} />
     </div>
   );
 }

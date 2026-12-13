@@ -2,6 +2,9 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { EventRecap } from "@/components/events/event-recap";
+import { EventLifecyclePanel } from "@/components/events/event-lifecycle-panel";
+import { PostEventEvaluation } from "@/components/events/post-event-evaluation";
+import { resolvePhase } from "@/lib/event-lifecycle";
 import {
   DynamicAiAssistant,
   DynamicEventRoiSection,
@@ -247,6 +250,15 @@ export function EventDetailClient({
     return (
       <>
         <div className="w-full max-w-2xl mx-auto pb-28 md:pb-8 safe-bottom space-y-5 sm:space-y-6">
+          <EventLifecyclePanel
+            event={c.event}
+            checklist={c.checklist}
+            canManage={c.canManageEvents}
+            onEvent={c.setEvent}
+            onChecklistInvalidate={c.onChecklistInvalidate}
+            onOptimisticPatch={c.localPatch.checklistItem}
+            compact
+          />
           <EventDetailHeader
             mode="live"
             event={c.event}
@@ -318,6 +330,25 @@ export function EventDetailClient({
             onOpenPlanningNotes={openPlanningNotes}
             partnerLabels={partnerLabels}
           />
+
+          <div className="mt-5 space-y-5">
+            <EventLifecyclePanel
+              event={c.event}
+              checklist={c.checklist}
+              canManage={c.canManageEvents}
+              onEvent={c.setEvent}
+              onChecklistInvalidate={c.onChecklistInvalidate}
+              onOptimisticPatch={c.localPatch.checklistItem}
+            />
+            {resolvePhase(c.event) === "review" || c.event.status === "completed" ? (
+              <PostEventEvaluation
+                key={`${c.event.id}:${c.event.updated_at ?? ""}`}
+                event={c.event}
+                canEdit={c.canManageEvents}
+                onEvent={c.setEvent}
+              />
+            ) : null}
+          </div>
 
           <EventPlanningNotesPanel
             key={`${c.event.id}:${c.event.updated_at ?? ""}:${c.event.planning_notes ?? ""}`}

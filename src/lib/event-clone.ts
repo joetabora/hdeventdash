@@ -8,6 +8,7 @@ import {
   type PlaybookWorkflow,
 } from "@/lib/playbook-workflow";
 import { stripLineItemInvoiceRefs } from "@/lib/playbook-line-item-invoices";
+import { deadlineOn, isLifecyclePhase, suggestPhase } from "@/lib/event-lifecycle";
 
 /**
  * Builders for the "Duplicate event" flow.
@@ -81,6 +82,12 @@ export function buildCloneEventInsert(
     event_time_end: source.event_time_end ?? null,
     playbook_workflow: clonePlaybookWorkflow(source.playbook_workflow),
     playbook_marketing: clonePlaybookMarketing(source.playbook_marketing),
+    ...("lifecycle_phase" in source
+      ? {
+          lifecycle_phase: suggestPhase(opts.date, "planning"),
+          weekly_status: "green" as const,
+        }
+      : {}),
     // Per-run state/outcomes intentionally reset: actual_budget, attendance,
     // recap_notes, planning_notes, sales_estimate, ROI fields, is_archived,
     // is_live_mode all start at their column defaults.
@@ -89,22 +96,46 @@ export function buildCloneEventInsert(
 
 /** Checklist rows for the clone: same structure/costs, all unchecked. */
 export function buildCloneChecklistRows(
-  items: Pick<
-    ChecklistItem,
-    "section" | "label" | "assignee" | "estimated_cost" | "sort_order"
-  >[],
-  newEventId: string
+  items: Array<
+    Pick<
+      ChecklistItem,
+      "section" | "label" | "assignee" | "estimated_cost" | "sort_order"
+    > &
+      Partial<
+        Pick<
+          ChecklistItem,
+          "owner_role" | "offset_days" | "is_approval" | "deadline"
+        >
+      >
+  >,
+  newEventId: string,
+  eventDate?: string
 ): Record<string, unknown>[] {
-  return items.map((item) => ({
-    event_id: newEventId,
-    section: item.section,
-    label: item.label,
-    assignee: item.assignee,
-    estimated_cost: item.estimated_cost,
-    sort_order: item.sort_order,
-    is_checked: false,
-    comment: "",
-  }));
+  return items.map((item) => {
+    const row: Record<string, unknown> = {
+      event_id: newEventId,
+      section: item.section,
+      label: item.label,
+      assignee: item.assignee,
+      estimated_cost: item.estimated_cost,
+      sort_order: item.sort_order,
+      is_checked: false,
+      comment: "",
+    };
+    if ("owner_role" in item) row.owner_role = item.owner_role ?? null;
+    if ("is_approval" in item) row.is_approval = Boolean(item.is_approval);
+    if ("offset_days" in item && typeof item.offset_days === "number") {
+      row.offset_days = item.offset_days;
+      row.deadline = eventDate
+        ? deadlineOn(eventDate, item.offset_days)
+        : (item.deadline ?? null);
+      row.milestone_status = "not_started";
+    }
+    if (isLifecyclePhase(item.section) && !("milestone_status" in row)) {
+      row.milestone_status = "not_started";
+    }
+    return row;
+  });
 }
 
 /** Vendor links for the clone: same lineup/fees, status back to invited. */

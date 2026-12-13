@@ -7,12 +7,21 @@ import {
   EventDocument,
   EventComment,
   EventMedia,
-  ChecklistSection,
   SwapMeetSpot,
   SwapMeetSpotSize,
   DocumentTag,
   MediaTag,
 } from "@/types/database";
+import {
+  buildMilestoneInserts,
+  isLifecyclePhase,
+  isPhaseMilestone,
+  phaseAdvanceBlock,
+  resolvePhase,
+  suggestPhase,
+  summarizeMilestones,
+  type LifecycleRollup,
+} from "@/lib/event-lifecycle";
 import { getCurrentOrganizationId } from "@/lib/organization";
 import {
   firstDayOfNextCalendarMonth,
@@ -167,6 +176,85 @@ export async function getChecklistStatsForEvents(
   return stats;
 }
 
+export type { LifecycleRollup };
+
+export async function getLifecycleRollups(
+  supabase: SupabaseClient,
+  events: Event[]
+): Promise<Record<string, LifecycleRollup>> {
+  if (events.length === 0) return {};
+  const ids = events.map((event) => event.id);
+  const extended = await supabase
+    .from("checklist_items")
+    .select(
+      "event_id, section, label, is_checked, sort_order, milestone_status, is_approval, owner_role, assignee, deadline, offset_days"
+    )
+    .in("event_id", ids);
+
+  let rows: Array<{
+    event_id: string;
+    section: string;
+    label: string;
+    is_checked?: boolean | null;
+    sort_order?: number | null;
+    milestone_status?: string | null;
+    is_approval?: boolean | null;
+    owner_role?: string | null;
+    assignee?: string | null;
+    deadline?: string | null;
+    offset_days?: number | null;
+  }> = [];
+  if (!extended.error) {
+    rows = (extended.data ?? []) as typeof rows;
+  } else {
+    const basic = await supabase
+      .from("checklist_items")
+      .select("event_id, section, label, is_checked, sort_order, assignee")
+      .in("event_id", ids);
+    if (basic.error) {
+      console.error("getLifecycleRollups:", basic.error.message);
+      return {};
+    }
+    rows = (basic.data ?? []) as typeof rows;
+  }
+
+  const grouped = new Map<string, NonNullable<typeof rows>>();
+  for (const row of rows ?? []) {
+    const list = grouped.get(row.event_id) ?? [];
+    list.push(row);
+    grouped.set(row.event_id, list);
+  }
+
+  const rollups: Record<string, LifecycleRollup> = {};
+  for (const event of events) {
+    rollups[event.id] = summarizeMilestones(grouped.get(event.id) ?? [], event);
+  }
+  return rollups;
+}
+
+/** Block a forward phase move while an earlier approval is still open. */
+export async function lifecycleAdvanceError(
+  supabase: SupabaseClient,
+  eventId: string,
+  nextPhase: string
+): Promise<string | null> {
+  if (!isLifecyclePhase(nextPhase)) return null;
+  const { data: event, error } = await supabase
+    .from("events")
+    .select("lifecycle_phase, date, status")
+    .eq("id", eventId)
+    .maybeSingle();
+  if (error || !event?.date) return null;
+
+  const { data: items, error: itemError } = await supabase
+    .from("checklist_items")
+    .select("section, label, is_checked, milestone_status, is_approval, sort_order")
+    .eq("event_id", eventId);
+  if (itemError || !items) return null;
+
+  return phaseAdvanceBlock(resolvePhase(event), nextPhase, items);
+}
+
 export async function getEvent(
   supabase: SupabaseClient,
   id: string,
@@ -258,10 +346,47 @@ export async function createEvent(
     extra.event_track = event.event_track;
   }
 
-  if (Object.keys(extra).length > 0) {
-    return updateEvent(supabase, created.id, extra);
+  const withPromo =
+    Object.keys(extra).length > 0
+      ? await updateEvent(supabase, created.id, extra)
+      : created;
+  return attachLifecycle(supabase, withPromo);
+}
+
+async function attachLifecycle(
+  supabase: SupabaseClient,
+  event: Event
+): Promise<Event> {
+  try {
+    await seedLifecycleMilestones(supabase, event.id, event.date);
+    if (isLifecyclePhase(event.lifecycle_phase)) return event;
+    return await updateEvent(supabase, event.id, {
+      lifecycle_phase: suggestPhase(event.date, event.status),
+      weekly_status: "green",
+    });
+  } catch (error) {
+    console.error("lifecycle seed skipped:", error);
+    return event;
   }
-  return created;
+}
+
+/** Insert the phase milestones once per event. No-ops when they already exist. */
+export async function seedLifecycleMilestones(
+  supabase: SupabaseClient,
+  eventId: string,
+  eventDate: string
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("checklist_items")
+    .select("section")
+    .eq("event_id", eventId);
+  if (error) throw error;
+  if ((data ?? []).some((row) => isPhaseMilestone(row))) return false;
+  const { error: insertError } = await supabase
+    .from("checklist_items")
+    .insert(buildMilestoneInserts(eventId, eventDate));
+  if (insertError) throw insertError;
+  return true;
 }
 
 export async function updateEvent(
@@ -322,7 +447,7 @@ export async function addChecklistItem(
   supabase: SupabaseClient,
   item: {
     event_id: string;
-    section: ChecklistSection;
+    section: string;
     label: string;
     sort_order: number;
     estimated_cost?: number | null;

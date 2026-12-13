@@ -1,11 +1,12 @@
 import type { Event } from "@/types/database";
 import { formatUsd } from "@/lib/format-currency";
-import { trackOf } from "@/lib/museum";
+import {
+  FINAL_READINESS_PHASES,
+  PLANNING_PHASES,
+  daysUntilEvent,
+  resolvePhase,
+} from "@/lib/event-lifecycle";
 import { Card } from "@/components/ui/card";
-
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
 
 export function MuseumSnapshot({
   events,
@@ -14,47 +15,44 @@ export function MuseumSnapshot({
   events: Event[];
   sponsorshipValue: number;
 }) {
-  const today = todayIso();
-  const month = today.slice(0, 7);
   const open = events.filter((event) => event.status !== "completed");
-  const publicUpcoming = open.filter(
-    (event) => trackOf(event) === "public" && event.date >= today
+  const inPlanning = open.filter((event) =>
+    PLANNING_PHASES.includes(resolvePhase(event))
   ).length;
-  const privatePipeline = open.filter((event) => trackOf(event) === "private").length;
-  const plannedThisMonth = events
-    .filter((event) => event.date.startsWith(month))
-    .reduce((sum, event) => sum + (Number(event.planned_budget) || 0), 0);
-  const estimatedAttendance = open.reduce(
-    (sum, event) => sum + (Number(event.attendance) || 0),
+  const inReadiness = open.filter((event) =>
+    FINAL_READINESS_PHASES.includes(resolvePhase(event))
+  ).length;
+  const thisWeek = open.filter((event) => {
+    const days = daysUntilEvent(event.date);
+    return days >= 0 && days <= 6;
+  }).length;
+  const varianceRows = events.filter(
+    (event) => event.planned_budget != null && event.actual_budget != null
+  );
+  const variance = varianceRows.reduce(
+    (sum, event) => sum + (Number(event.actual_budget) - Number(event.planned_budget)),
     0
   );
 
   const cards = [
     {
-      label: "Upcoming public",
-      value: String(publicUpcoming),
-      hint: "Consumer nights still ahead",
+      label: "In planning",
+      value: String(inPlanning),
+      hint: "Concept through logistics",
       accent: "border-l-harley-orange",
       labelClass: "text-harley-orange",
     },
     {
-      label: "Private in pipeline",
-      value: String(privatePipeline),
-      hint: "1903 holds not yet complete",
-      accent: "border-l-museum-brass",
-      labelClass: "text-museum-brass",
+      label: "Final readiness",
+      value: String(inReadiness),
+      hint: "Four weeks out through the final seven days",
+      accent: "border-l-harley-warning",
+      labelClass: "text-harley-warning",
     },
     {
-      label: "Planned this month",
-      value: formatUsd(plannedThisMonth),
-      hint: "Sum of planned budgets",
-      accent: "border-l-border-strong",
-      labelClass: "text-harley-text-muted",
-    },
-    {
-      label: "Estimated attendance",
-      value: estimatedAttendance.toLocaleString(),
-      hint: "Open events on the board",
+      label: "This week",
+      value: String(thisWeek),
+      hint: "Open events in the next seven days",
       accent: "border-l-border-strong",
       labelClass: "text-harley-text-muted",
     },
@@ -64,6 +62,16 @@ export function MuseumSnapshot({
       hint: "Active and renewal partners",
       accent: "border-l-museum-brass",
       labelClass: "text-museum-brass",
+    },
+    {
+      label: "Budget variance",
+      value: varianceRows.length === 0 ? "—" : formatUsd(variance),
+      hint:
+        varianceRows.length === 0
+          ? "Actuals land in the post-event review"
+          : "Actual spend minus planned budget",
+      accent: "border-l-border-strong",
+      labelClass: "text-harley-text-muted",
     },
   ];
 

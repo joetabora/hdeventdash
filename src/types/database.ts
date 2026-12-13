@@ -165,6 +165,14 @@ export interface Event {
    */
   playbook_workflow?: unknown | null;
   playbook_marketing?: unknown | null;
+  /** Playbook phase. Optional until the lifecycle migration is applied. */
+  lifecycle_phase?: string | null;
+  /** Weekly leadership signal set by the event team. */
+  weekly_status?: "green" | "yellow" | "red" | null;
+  projected_attendance?: number | null;
+  eval_sponsorship?: string | null;
+  eval_guest_feedback?: string | null;
+  eval_lessons?: string | null;
   /** Hosted registration (public RSVP page at /e/<public_slug>). */
   registration_enabled?: boolean;
   /** Max total attendees (sum of party sizes); null = unlimited. */
@@ -216,6 +224,14 @@ export interface ChecklistItem {
   estimated_cost: number | null;
   sort_order: number;
   created_at: string;
+  /** Playbook milestone fields. Optional until the lifecycle migration is applied. */
+  milestone_status?: "not_started" | "in_progress" | "complete" | "blocked" | null;
+  owner_role?: string | null;
+  deadline?: string | null;
+  offset_days?: number | null;
+  is_approval?: boolean | null;
+  signed_off_by?: string | null;
+  signed_off_at?: string | null;
 }
 
 export type DocumentTag =

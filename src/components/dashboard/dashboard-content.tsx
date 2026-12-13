@@ -17,7 +17,8 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { ChecklistStats } from "@/lib/events";
 import { apiPatchEvent } from "@/lib/events-api-client";
 import { Event, EventStatus } from "@/types/database";
-import { isEventAtRisk } from "@/lib/at-risk";
+import { isLeadershipAtRisk, type LifecycleRollup } from "@/lib/event-lifecycle";
+import { LeadershipBoard } from "@/components/dashboard/leadership-board";
 import { KanbanBoard } from "@/components/dashboard/kanban-board";
 import { MobileKanban } from "@/components/dashboard/mobile-kanban";
 import { downloadCsv, eventsToCsv } from "@/lib/event-csv";
@@ -59,11 +60,13 @@ export function DashboardContent({
   initialChecklistStats,
   initialAggregates,
   sponsorshipValue,
+  rollups,
 }: {
   initialEvents: Event[];
   initialChecklistStats: ChecklistStats;
   initialAggregates: DashboardAggregates;
   sponsorshipValue: number;
+  rollups: Record<string, LifecycleRollup>;
 }) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -123,16 +126,26 @@ export function DashboardContent({
   const atRiskIds = useMemo(() => {
     const ids = new Set<string>();
     for (const event of events) {
-      const stats = checklistStats[event.id];
-      if (
-        stats &&
-        isEventAtRisk(event.date, event.status, stats.total, stats.completed)
-      ) {
-        ids.add(event.id);
-      }
+      const rollup = rollups[event.id] ?? {
+        total: checklistStats[event.id]?.total ?? 0,
+        complete: checklistStats[event.id]?.completed ?? 0,
+        percent:
+          checklistStats[event.id]?.total
+            ? Math.round(
+                ((checklistStats[event.id]?.completed ?? 0) /
+                  checklistStats[event.id].total) *
+                  100
+              )
+            : 0,
+        nextLabel: null,
+        nextOwner: null,
+        openApprovals: 0,
+        overdueApprovals: 0,
+      };
+      if (isLeadershipAtRisk(event, rollup)) ids.add(event.id);
     }
     return ids;
-  }, [events, checklistStats]);
+  }, [events, checklistStats, rollups]);
 
   const filteredEvents = useMemo(() => {
     return events.filter((event) => {
@@ -247,7 +260,15 @@ export function DashboardContent({
         onChange={(track) => pushDashboard({ track })}
       />
 
-      <MuseumSnapshot events={events} sponsorshipValue={sponsorshipValue} />
+      <MuseumSnapshot events={filteredEvents} sponsorshipValue={sponsorshipValue} />
+
+      {currentView !== "analytics" ? (
+        <LeadershipBoard
+          events={filteredEvents}
+          rollups={rollups}
+          atRiskIds={atRiskIds}
+        />
+      ) : null}
 
       {currentView !== "analytics" && (
         <DashboardMetrics
@@ -344,6 +365,7 @@ export function DashboardContent({
               events={filteredEvents}
               onStatusChange={handleStatusChange}
               atRiskIds={atRiskIds}
+              rollups={rollups}
               readOnly={!canManageEvents}
             />
           </div>
@@ -352,6 +374,7 @@ export function DashboardContent({
               events={filteredEvents}
               onStatusChange={handleStatusChange}
               atRiskIds={atRiskIds}
+              rollups={rollups}
               readOnly={!canManageEvents}
             />
           </div>

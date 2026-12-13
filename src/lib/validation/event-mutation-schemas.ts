@@ -14,6 +14,7 @@ import {
 import { BUDGET_AMOUNT_MAX } from "@/lib/validation/api-schemas";
 import { playbookMarketingSchema } from "@/lib/playbook-marketing";
 import { playbookWorkflowSchema } from "@/lib/playbook-workflow";
+import { LIFECYCLE_PHASE_IDS } from "@/lib/event-lifecycle";
 
 const EVENT_STATUS_VALUES = EVENT_STATUSES.map((s) => s.value) as [
   EventStatus,
@@ -43,7 +44,18 @@ const MEDIA_TAG_VALUES = MEDIA_TAGS.map((t) => t.value) as [
 export const eventStatusSchema = z.enum(EVENT_STATUS_VALUES);
 export const eventTypeSchema = z.enum(EVENT_TYPE_VALUES);
 export const eventTrackSchema = z.enum(["public", "private"]);
-export const checklistSectionSchema = z.enum(CHECKLIST_SECTION_VALUES);
+export const checklistSectionSchema = z.union([
+  z.enum(CHECKLIST_SECTION_VALUES),
+  z.enum(LIFECYCLE_PHASE_IDS),
+]);
+export const lifecyclePhaseSchema = z.enum(LIFECYCLE_PHASE_IDS);
+export const weeklyStatusSchema = z.enum(["green", "yellow", "red"]);
+export const milestoneStatusSchema = z.enum([
+  "not_started",
+  "in_progress",
+  "complete",
+  "blocked",
+]);
 export const documentTagSchema = z.enum(DOCUMENT_TAG_VALUES);
 export const mediaTagSchema = z.enum(MEDIA_TAG_VALUES);
 
@@ -131,6 +143,14 @@ export const eventManagerPatchSchema = z
     event_time_start: z.union([z.string().max(80), z.null()]).optional(),
     event_time_end: z.union([z.string().max(80), z.null()]).optional(),
     playbook_workflow: playbookWorkflowSchema.optional(),
+    lifecycle_phase: lifecyclePhaseSchema.optional(),
+    weekly_status: weeklyStatusSchema.optional(),
+    projected_attendance: z
+      .union([z.number().int().min(0).max(10_000_000), z.null()])
+      .optional(),
+    eval_sponsorship: z.union([z.string().max(8000), z.null()]).optional(),
+    eval_guest_feedback: z.union([z.string().max(8000), z.null()]).optional(),
+    eval_lessons: z.union([z.string().max(8000), z.null()]).optional(),
   })
   .strict()
   .refine((o) => Object.keys(o).length > 0, { message: "No fields to update" });
@@ -156,13 +176,15 @@ export const checklistStaffPatchSchema = z
     is_checked: z.boolean().optional(),
     assignee: nullableAssignee.optional(),
     comment: nullableComment.optional(),
+    milestone_status: milestoneStatusSchema.optional(),
   })
   .strict()
   .refine(
     (o) =>
       o.is_checked !== undefined ||
       o.assignee !== undefined ||
-      o.comment !== undefined,
+      o.comment !== undefined ||
+      o.milestone_status !== undefined,
     { message: "No fields to update" }
   );
 
@@ -175,6 +197,11 @@ export const checklistManagerPatchSchema = z
     label: z.string().trim().min(1).max(2000).optional(),
     sort_order: z.number().int().min(0).max(1_000_000).optional(),
     estimated_cost: z.union([moneyNonneg, z.null()]).optional(),
+    milestone_status: milestoneStatusSchema.optional(),
+    owner_role: nullableAssignee.optional(),
+    deadline: z.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.null()]).optional(),
+    offset_days: z.union([z.number().int().min(-3650).max(3650), z.null()]).optional(),
+    is_approval: z.boolean().optional(),
   })
   .strict()
   .refine(

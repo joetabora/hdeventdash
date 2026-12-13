@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireSession } from "@/lib/api/require-session";
 import { assertEventInOrganization } from "@/lib/api/event-in-org";
-import { updateEvent, deleteEvent } from "@/lib/events";
+import { updateEvent, deleteEvent, lifecycleAdvanceError } from "@/lib/events";
 import { getUserRole, canManageEventsRole, isAdmin } from "@/lib/roles";
 import {
   eventManagerPatchSchema,
@@ -67,6 +67,17 @@ export async function PATCH(
       );
       const parsed = parseWithSchema(eventManagerPatchSchema, normalized);
       if (!parsed.ok) return parsed.response;
+
+      if (typeof parsed.data.lifecycle_phase === "string") {
+        const blocked = await lifecycleAdvanceError(
+          session.supabase,
+          idCheck.id,
+          parsed.data.lifecycle_phase
+        );
+        if (blocked) {
+          return NextResponse.json({ error: blocked }, { status: 409 });
+        }
+      }
 
       const updates: Record<string, unknown> = { ...parsed.data };
       // Turning registration on mints a public slug once; it stays stable

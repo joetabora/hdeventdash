@@ -70,12 +70,16 @@ export async function POST(
     try {
       const { data: checklist, error: checklistError } = await ctx.supabase
         .from("checklist_items")
-        .select("section, label, assignee, estimated_cost, sort_order")
+        .select("*")
         .eq("event_id", idCheck.id)
         .order("sort_order", { ascending: true });
       if (checklistError) throw checklistError;
 
-      const checklistRows = buildCloneChecklistRows(checklist ?? [], clone.id);
+      const checklistRows = buildCloneChecklistRows(
+        checklist ?? [],
+        clone.id,
+        parsed.data.date
+      );
       if (checklistRows.length > 0) {
         const { error } = await ctx.supabase
           .from("checklist_items")

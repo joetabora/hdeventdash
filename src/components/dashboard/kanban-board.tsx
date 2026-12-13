@@ -12,6 +12,7 @@ import {
   closestCenter,
 } from "@dnd-kit/core";
 import { Event, EventStatus, EVENT_STATUSES } from "@/types/database";
+import type { LifecycleRollup } from "@/lib/event-lifecycle";
 import { KanbanColumn } from "./kanban-column";
 import { EventCard } from "@/components/events/event-card";
 
@@ -19,6 +20,7 @@ interface KanbanBoardProps {
   events: Event[];
   onStatusChange: (eventId: string, newStatus: EventStatus) => Promise<void>;
   atRiskIds: Set<string>;
+  rollups?: Record<string, LifecycleRollup>;
   /** When true, cards cannot be dragged (e.g. staff role). */
   readOnly?: boolean;
 }
@@ -32,6 +34,7 @@ export function KanbanBoard({
   events,
   onStatusChange,
   atRiskIds,
+  rollups,
   readOnly = false,
 }: KanbanBoardProps) {
   const [activeEvent, setActiveEvent] = useState<Event | null>(null);
@@ -79,6 +82,7 @@ export function KanbanBoard({
               count={columnEvents.length}
               events={columnEvents}
               atRiskIds={atRiskIds}
+              rollups={rollups}
               readOnly={readOnly}
             />
           );
@@ -92,6 +96,7 @@ export function KanbanBoard({
               event={activeEvent}
               compact
               atRisk={atRiskIds.has(activeEvent.id)}
+              rollup={rollups?.[activeEvent.id]}
             />
           </div>
         ) : null}

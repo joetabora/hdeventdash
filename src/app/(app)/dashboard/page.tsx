@@ -4,6 +4,7 @@ import { getCachedOrganizationSession } from "@/lib/app-organization-session";
 import {
   getEventsForDashboard,
   getChecklistStatsForEvents,
+  getLifecycleRollups,
 } from "@/lib/events";
 import {
   fetchDashboardAggregates,
@@ -21,7 +22,7 @@ export default async function DashboardPage() {
   const { supabase, sessionOrgId } = await getCachedOrganizationSession();
   const budgetMonth = currentYearMonth();
   const active = await getEventsForDashboard(supabase, sessionOrgId);
-  const [initialChecklistStats, initialAggregates] = await Promise.all([
+  const [initialChecklistStats, initialAggregates, rollups] = await Promise.all([
     getChecklistStatsForEvents(
       supabase,
       active.map((e) => e.id)
@@ -40,6 +41,7 @@ export default async function DashboardPage() {
       );
       return parseDashboardAggregatesJson({});
     }),
+    getLifecycleRollups(supabase, active),
   ]);
 
   const sponsorRollup = sessionOrgId
@@ -85,6 +87,7 @@ export default async function DashboardPage() {
         initialChecklistStats={initialChecklistStats}
         initialAggregates={initialAggregates}
         sponsorshipValue={sponsorshipValue}
+        rollups={rollups}
       />
     </Suspense>
   );

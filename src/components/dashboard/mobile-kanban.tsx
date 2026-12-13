@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Event, EventStatus, EVENT_STATUSES } from "@/types/database";
+import type { LifecycleRollup } from "@/lib/event-lifecycle";
 import { EventCard } from "@/components/events/event-card";
 import { Select } from "@/components/ui/input";
 
@@ -9,6 +10,7 @@ interface MobileKanbanProps {
   events: Event[];
   onStatusChange: (eventId: string, newStatus: EventStatus) => Promise<void>;
   atRiskIds: Set<string>;
+  rollups?: Record<string, LifecycleRollup>;
   /** When true, status cannot be changed (e.g. staff role). */
   readOnly?: boolean;
 }
@@ -27,6 +29,7 @@ export function MobileKanban({
   events,
   onStatusChange,
   atRiskIds,
+  rollups,
   readOnly = false,
 }: MobileKanbanProps) {
   const countsByStatus = useMemo(() => {
@@ -96,7 +99,11 @@ export function MobileKanban({
         <div className="space-y-3">
           {laneEvents.map((event) => (
             <div key={event.id} className="space-y-1.5">
-              <EventCard event={event} atRisk={atRiskIds.has(event.id)} />
+              <EventCard
+                event={event}
+                atRisk={atRiskIds.has(event.id)}
+                rollup={rollups?.[event.id]}
+              />
               {!readOnly && (
                 <Select
                   aria-label={`Move "${event.name}" to another lane`}
