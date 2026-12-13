@@ -2,7 +2,8 @@
 -- Run in the Supabase SQL Editor after organization, RBAC, and location_key migrations.
 -- Adds a programming track on events plus an org-scoped sponsor directory.
 -- Existing Kanban, vendors, budgets, and auth are unchanged.
--- Safe to re-run.
+-- Safe to re-run. If a previous attempt stopped on the staff-update guard,
+-- run this whole file again.
 
 -- ---------------------------------------------------------------------------
 -- 1. Public vs private track
@@ -11,9 +12,41 @@
 ALTER TABLE public.events
   ADD COLUMN IF NOT EXISTS event_track text;
 
-UPDATE public.events
-SET event_track = 'public'
-WHERE event_track IS NULL OR event_track NOT IN ('public', 'private');
+-- The SQL editor has no auth.uid(), so events_enforce_staff_update() treats
+-- the backfill as a staff edit and rejects it. Pause that guard for this
+-- statement only, then turn it back on even if the update fails.
+DO $$
+DECLARE
+  has_guard boolean;
+BEGIN
+  SELECT EXISTS (
+    SELECT 1
+    FROM pg_trigger
+    WHERE tgname = 'trg_events_rbac_staff'
+      AND tgrelid = 'public.events'::regclass
+      AND NOT tgisinternal
+  ) INTO has_guard;
+
+  IF has_guard THEN
+    ALTER TABLE public.events DISABLE TRIGGER trg_events_rbac_staff;
+  END IF;
+
+  UPDATE public.events
+  SET event_track = 'public'
+  WHERE event_track IS NULL
+     OR btrim(event_track) = ''
+     OR event_track NOT IN ('public', 'private');
+
+  IF has_guard THEN
+    ALTER TABLE public.events ENABLE TRIGGER trg_events_rbac_staff;
+  END IF;
+EXCEPTION
+  WHEN OTHERS THEN
+    IF has_guard THEN
+      ALTER TABLE public.events ENABLE TRIGGER trg_events_rbac_staff;
+    END IF;
+    RAISE;
+END $$;
 
 ALTER TABLE public.events
   ALTER COLUMN event_track SET DEFAULT 'public';
