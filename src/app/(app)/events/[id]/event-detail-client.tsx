@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { EventRecap } from "@/components/events/event-recap";
-import { ConceptStrategyCard } from "@/components/events/concept-strategy-card";
+import { EventRecordEditor } from "@/components/events/event-record-editor";
 import { EventLifecyclePanel } from "@/components/events/event-lifecycle-panel";
 import { PostEventEvaluation } from "@/components/events/post-event-evaluation";
 import { resolvePhase } from "@/lib/event-lifecycle";
@@ -17,7 +17,6 @@ import { EventDetailHeader } from "@/components/events/event-detail/event-detail
 import { EventPlanningNotesPanel } from "@/components/events/event-detail/event-planning-notes-panel";
 import { EventPlaybookPrintDocument } from "@/components/events/event-detail/event-playbook-print-document";
 import { EventReportDocument } from "@/components/events/event-report/event-report-document";
-import { EventPlaybookReadOnlyView } from "@/components/events/event-detail/event-playbook-read-only-view";
 import { EventDetailMedia } from "@/components/events/event-detail/event-detail-media";
 import { EventDetailVendors } from "@/components/events/event-detail/event-detail-vendors";
 import { EventMarketingPublishingSection } from "@/components/events/event-detail/event-marketing-publishing-section";
@@ -33,31 +32,14 @@ import {
   SwapMeetSpot,
 } from "@/types/database";
 import type { EventBudgetPeer } from "@/lib/budgets";
-import { eventDateToYearMonth } from "@/lib/budgets";
 import { useEventController } from "@/hooks/use-event-controller";
 import { useEventDownloadBundle } from "@/hooks/use-event-download-bundle";
 import { SwapMeetSection } from "@/components/events/swap-meet-section";
 import { RegistrationSection } from "@/components/events/registration-section";
-import {
-  NewEventPlaybookForm,
-  type NewEventPlaybookSubmitPayload,
-} from "@/components/events/new-event-playbook-form";
-import {
-  apiPatchEvent,
-  apiUploadMedia,
-} from "@/lib/events-api-client";
-import { applyPendingLineItemInvoices } from "@/lib/playbook-line-item-invoices";
-import {
-  getPlaybookMarketing,
-  normalizePlaybookMarketingDates,
-  type PlaybookMarketing,
-} from "@/lib/playbook-marketing";
-import { errorMessage, showError } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import {
   BarChart3,
   DollarSign,
-  Plus,
   Printer,
   Sparkles,
   Store,
@@ -169,68 +151,10 @@ export function EventDetailClient({
     });
   }, []);
 
-  const handlePlaybookEditSave = useCallback(
-    async (payload: NewEventPlaybookSubmitPayload) => {
-      const ev = c.event;
-      if (!ev) return;
-      const { body, webGraphicFile, pageBannerFile, pendingLineItemInvoices } =
-        payload;
-      try {
-        const formPm = body.playbook_marketing as PlaybookMarketing | undefined;
-        const basePm = normalizePlaybookMarketingDates({
-          ...getPlaybookMarketing(ev),
-          ...formPm,
-        });
-        let mergedPm = basePm;
-        if (webGraphicFile) {
-          const m = await apiUploadMedia(
-            ev.id,
-            webGraphicFile,
-            "marketing_asset"
-          );
-          mergedPm = { ...mergedPm, web_graphic_media_id: m.id };
-        }
-        if (pageBannerFile) {
-          const m = await apiUploadMedia(
-            ev.id,
-            pageBannerFile,
-            "marketing_asset"
-          );
-          mergedPm = { ...mergedPm, page_banner_media_id: m.id };
-        }
-        const mergedWf = await applyPendingLineItemInvoices(
-          ev.id,
-          body.playbook_workflow ?? {},
-          pendingLineItemInvoices,
-          ev.organization_id
-        );
-        const updated = await apiPatchEvent(ev.id, {
-          ...body,
-          playbook_workflow: mergedWf,
-          playbook_marketing: mergedPm,
-        });
-        c.setEvent(updated);
-        await c.refetch.media();
-        if (pendingLineItemInvoices.length > 0) {
-          await c.refetch.documents();
-        }
-        void c.refetch.budgetContextForMonth(eventDateToYearMonth(updated.date));
-      } catch (err) {
-        console.error(err);
-        showError(errorMessage(err, "Failed to save event."));
-        throw err;
-      }
-    },
-    [c]
-  );
-
   const scrollToPlaybookForm = useCallback(() => {
-    setPlaybookPhase("define");
-    requestAnimationFrame(() => {
-      document
-        .getElementById("event-playbook-form")
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
+    document
+      .getElementById("event-record")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
 
   if (!c.event) {
@@ -252,6 +176,8 @@ export function EventDetailClient({
             onEvent={c.setEvent}
             onChecklistInvalidate={c.onChecklistInvalidate}
             onOptimisticPatch={c.localPatch.checklistItem}
+            onChecklistAdd={c.localPatch.addChecklistItem}
+            onChecklistRemove={c.localPatch.removeChecklistItem}
             compact
             focusPhase="execution"
           />
@@ -260,7 +186,6 @@ export function EventDetailClient({
             event={c.event}
             canManageEvents={c.canManageEvents}
             onExitLiveMode={c.handleToggleLiveMode}
-            onMarkLiveEvent={() => c.handleStatusChange("live_event")}
           />
         </div>
         <EventMobileActionBar
@@ -296,20 +221,16 @@ export function EventDetailClient({
             canManageEvents={c.canManageEvents}
             isAdmin={c.isAdmin}
             atRisk={c.atRisk}
-            allChecklistComplete={c.allChecklistComplete}
-            allPlaybookPlanningComplete={c.allPlaybookPlanningComplete}
             planningCompleted={c.playbookPlanning?.completed ?? 0}
             planningTotal={c.playbookPlanning?.total ?? 0}
             planningPercentage={c.playbookPlanning?.percentage ?? 0}
             checklistCompleted={c.checklistCompleted}
             checklistTotal={c.checklistTotal}
-            showStatusPills={c.showStatusPills}
-            setShowStatusPills={c.setShowStatusPills}
             onDownloadBundle={handleDownloadBundle}
             downloadingBundle={downloadingBundle}
             onOpenEdit={scrollToPlaybookForm}
             onDelete={c.handleDelete}
-            onStatusChange={c.handleStatusChange}
+            onEnterLiveMode={c.handleToggleLiveMode}
             budgetSummaryForEventMonth={c.budgetSummaryForEventMonth}
             playbookPhaseNav={playbookNav}
             onOpenPlanningNotes={openPlanningNotes}
@@ -324,8 +245,14 @@ export function EventDetailClient({
               onEvent={c.setEvent}
               onChecklistInvalidate={c.onChecklistInvalidate}
               onOptimisticPatch={c.localPatch.checklistItem}
+              onChecklistAdd={c.localPatch.addChecklistItem}
+              onChecklistRemove={c.localPatch.removeChecklistItem}
             />
-            <ConceptStrategyCard event={c.event} />
+            <EventRecordEditor
+              event={c.event}
+              canEdit={c.canManageEvents}
+              onEvent={c.setEvent}
+            />
             {resolvePhase(c.event) === "evaluation" ||
             resolvePhase(c.event) === "improvement" ||
             c.event.status === "completed" ? (
@@ -370,33 +297,9 @@ export function EventDetailClient({
 
         <div className="mt-5 sm:mt-6 space-y-8 print:space-y-6">
           <div className={phaseContentClass(playbookPhase, "define")}>
-            <div id="event-playbook-form" className="scroll-mt-28 space-y-6">
-              {c.canManageEvents ? (
-                <NewEventPlaybookForm
-                  key={c.event.updated_at ?? c.event.id}
-                  hideDealershipIntake
-                  editSourceEvent={c.event}
-                  eventMedia={c.media}
-                  eventDocuments={c.documents}
-                  allEvents={c.budgetPeers}
-                  prefetchedMonthlyBudgets={c.monthlyBudgetsForEventMonth}
-                  prefetchedForYearMonth={c.eventMonthYearMonth}
-                  onBudgetPeersMonthChange={c.onBudgetPeersMonthChange}
-                  orgMarketingArtFormUrl={orgMarketingArtFormUrl}
-                  onSubmit={handlePlaybookEditSave}
-                />
-              ) : (
-                <EventPlaybookReadOnlyView
-                  event={c.event}
-                  eventMedia={c.media}
-                  eventDocuments={c.documents}
-                  orgMarketingArtFormUrl={orgMarketingArtFormUrl}
-                  swapMeetSpots={c.swapMeetSpots}
-                  eventVendors={c.eventVendors}
-                />
-              )}
-            </div>
-
+            <p className="text-sm leading-relaxed text-harley-text-muted">
+              Title, track, venue, schedule, owner, concept, and budget are edited in the event record above. Phase, weekly status, milestones, and approvals are in the timeline.
+            </p>
             {c.event.has_swap_meet ? (
               <CollapsibleSection
                 key={`swap-meet-${c.event.id}`}
@@ -428,18 +331,6 @@ export function EventDetailClient({
                   onOptimisticRemove={c.localPatch.removeSwapMeetSpot}
                 />
               </CollapsibleSection>
-            ) : c.canManageEvents ? (
-              <div className="flex justify-center py-1">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-harley-text-muted hover:text-harley-orange"
-                  onClick={() => void c.handleToggleSwapMeet(true)}
-                >
-                  <Plus className="w-4 h-4" />
-                  Add Swap Meet
-                </Button>
-              </div>
             ) : null}
 
             {c.canManageEvents || c.event.registration_enabled ? (

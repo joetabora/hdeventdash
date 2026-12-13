@@ -1,14 +1,12 @@
 "use client";
 
-import type { Dispatch, SetStateAction, ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { format, parseISO } from "date-fns";
 import {
   Event,
-  EVENT_STATUSES,
-  EventStatus,
 } from "@/types/database";
-import { StatusBadge, Badge } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DaysUntilEvent } from "@/components/events/days-until";
@@ -31,10 +29,8 @@ import {
   CalendarDays,
   MapPin,
   User,
-  AlertCircle,
   AlertTriangle,
   ClipboardList,
-  ChevronDown,
   Wallet,
   Gift,
   Ticket,
@@ -47,7 +43,6 @@ export type EventDetailHeaderLiveProps = {
   event: Event;
   canManageEvents: boolean;
   onExitLiveMode: () => void;
-  onMarkLiveEvent: () => void | Promise<void>;
 };
 
 /** Monthly cap + peer planned totals for the event’s date month (managers). */
@@ -77,21 +72,16 @@ export type EventDetailHeaderStandardProps = {
   canManageEvents: boolean;
   isAdmin: boolean;
   atRisk: boolean;
-  /** Full database checklist (e.g. week/day-of); separate from playbook planning. */
-  allChecklistComplete: boolean;
-  allPlaybookPlanningComplete: boolean;
   planningCompleted: number;
   planningTotal: number;
   planningPercentage: number;
   checklistCompleted: number;
   checklistTotal: number;
-  showStatusPills: boolean;
-  setShowStatusPills: Dispatch<SetStateAction<boolean>>;
   onDownloadBundle: () => void | Promise<void>;
   downloadingBundle?: boolean;
   onOpenEdit: () => void;
   onDelete: () => void | Promise<void>;
-  onStatusChange: (s: EventStatus) => void | Promise<void>;
+  onEnterLiveMode?: () => void | Promise<void>;
   budgetSummaryForEventMonth?: EventBudgetMonthSummary | null;
   /** Sticky playbook phase tabs (desktop event detail). */
   playbookPhaseNav?: ReactNode;
@@ -108,9 +98,7 @@ export function EventDetailHeader(props: EventDetailHeaderProps) {
   if (props.mode === "live") {
     const {
       event,
-      canManageEvents,
       onExitLiveMode,
-      onMarkLiveEvent,
     } = props;
     return (
       <>
@@ -123,18 +111,6 @@ export function EventDetailHeader(props: EventDetailHeaderProps) {
             Dashboard
           </Link>
           <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto order-1 sm:order-2">
-            {canManageEvents &&
-              event.status !== "live_event" &&
-              event.status !== "completed" && (
-                <Button
-                  size="lg"
-                  className="w-full sm:w-auto min-h-12 text-base"
-                  onClick={() => void onMarkLiveEvent()}
-                >
-                  <Zap className="w-5 h-5" />
-                  Mark as Live Event
-                </Button>
-              )}
             <Button
               variant="secondary"
               size="lg"
@@ -153,7 +129,6 @@ export function EventDetailHeader(props: EventDetailHeaderProps) {
             <Badge variant="success" className="text-xs sm:text-sm px-3 py-1">
               LIVE MODE
             </Badge>
-            <StatusBadge status={event.status} />
             <Badge variant="muted">{phaseById(resolvePhase(event)).short}</Badge>
             <WeeklyStatusMark status={event.weekly_status} />
           </div>
@@ -183,19 +158,16 @@ export function EventDetailHeader(props: EventDetailHeaderProps) {
     canManageEvents,
     isAdmin,
     atRisk,
-    allPlaybookPlanningComplete,
     planningCompleted,
     planningTotal,
     planningPercentage,
     checklistCompleted,
     checklistTotal,
-    showStatusPills,
-    setShowStatusPills,
     onDownloadBundle,
     downloadingBundle = false,
     onOpenEdit,
     onDelete,
-    onStatusChange,
+    onEnterLiveMode,
     budgetSummaryForEventMonth = null,
     playbookPhaseNav,
     onOpenPlanningNotes,
@@ -222,21 +194,26 @@ export function EventDetailHeader(props: EventDetailHeaderProps) {
                   {event.name}
                 </h1>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <StatusBadge status={event.status} />
                   <Badge variant="muted">{phaseById(resolvePhase(event)).label}</Badge>
                   <WeeklyStatusMark status={event.weekly_status} />
                   {atRisk && <Badge variant="danger">At Risk</Badge>}
-                  {allPlaybookPlanningComplete &&
-                    event.status !== "ready_for_execution" &&
-                    event.status !== "live_event" &&
-                    event.status !== "completed" && (
-                      <Badge variant="orange">Ready</Badge>
-                    )}
                   {event.is_live_mode && <Badge variant="success">LIVE</Badge>}
                 </div>
               </div>
 
               <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
+                {canManageEvents && onEnterLiveMode && !event.is_live_mode ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void onEnterLiveMode()}
+                    className="!px-2.5 md:!px-3"
+                    title="Open event-day live mode"
+                  >
+                    <Zap className="w-4 h-4" />
+                    <span className="hidden md:inline">Live Mode</span>
+                  </Button>
+                ) : null}
                 <Button
                   variant="secondary"
                   size="sm"
@@ -399,30 +376,6 @@ export function EventDetailHeader(props: EventDetailHeaderProps) {
             </div>
           </div>
         )}
-
-        {allPlaybookPlanningComplete &&
-          event.status !== "ready_for_execution" &&
-          event.status !== "live_event" &&
-          event.status !== "completed" && (
-            <div className="p-3.5 md:p-4 rounded-xl bg-harley-orange/8 border border-harley-orange/25 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-harley-orange shrink-0" />
-                <span className="text-sm text-harley-orange">
-                  Playbook planning checkpoints are complete. Update status to
-                  &quot;Ready for Execution&quot;?
-                </span>
-              </div>
-              {canManageEvents && (
-                <Button
-                  size="sm"
-                  onClick={() => void onStatusChange("ready_for_execution")}
-                  className="w-full sm:w-auto"
-                >
-                  Update Status
-                </Button>
-              )}
-            </div>
-          )}
 
         <Card className="!p-3.5 md:!p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
@@ -620,11 +573,8 @@ export function EventDetailHeader(props: EventDetailHeaderProps) {
                     {formatUsd(budgetSummaryForEventMonth.othersPlanned)}
                   </p>
                   <p className="text-[11px] text-harley-text-muted/70 mt-2 leading-relaxed">
-                    Set planned budget in{" "}
-                    <span className="text-harley-text-muted">Edit event</span>;
-                    add line-item costs in checklist details (pencil); playbook
-                    food/vendor/activity lines from the event wizard; vendor agreed
-                    fees also count. Updates here are live.
+                    Planned budget is edited in the event record. Vendor agreed
+                    fees also count toward the month. Updates here are live.
                   </p>
                 </div>
               ) : (
@@ -686,38 +636,6 @@ export function EventDetailHeader(props: EventDetailHeaderProps) {
           )}
         </Card>
 
-        {canManageEvents && (
-          <div>
-            <button
-              type="button"
-              onClick={() => setShowStatusPills(!showStatusPills)}
-              className="md:hidden flex items-center gap-2 text-xs text-harley-text-muted mb-2 py-1"
-            >
-              <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform duration-200 ${showStatusPills ? "" : "-rotate-90"}`}
-              />
-              Change Status
-            </button>
-            <div
-              className={`flex flex-wrap gap-1.5 ${showStatusPills ? "" : "hidden md:flex"}`}
-            >
-              {EVENT_STATUSES.map(({ value, label }) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => void onStatusChange(value)}
-                  className={`px-3 py-1.5 md:py-1 rounded-full text-xs font-medium transition-all duration-150 ${
-                    event.status === value
-                      ? "bg-harley-orange text-white shadow-sm shadow-harley-orange/20"
-                      : "bg-harley-gray-light/40 text-harley-text-muted hover:bg-harley-gray-light hover:text-harley-text"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
     </>
   );

@@ -63,6 +63,14 @@ export function useEventDetailData(
           prev.map((c) => (c.id === itemId ? { ...c, ...updates } : c))
         );
       },
+      addChecklistItem: (item: ChecklistItem) => {
+        setChecklist((prev) =>
+          prev.some((row) => row.id === item.id) ? prev : [...prev, item]
+        );
+      },
+      removeChecklistItem: (itemId: string) => {
+        setChecklist((prev) => prev.filter((row) => row.id !== itemId));
+      },
       eventVendor: (linkId: string, updates: Partial<EventVendorWithVendor>) => {
         setEventVendors((prev) =>
           prev.map((v) => (v.id === linkId ? { ...v, ...updates } : v))

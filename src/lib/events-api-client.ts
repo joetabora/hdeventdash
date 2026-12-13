@@ -9,7 +9,6 @@ import type {
   EventComment,
   EventDocument,
   EventMedia,
-  ChecklistSection,
   DocumentTag,
   MediaTag,
   SwapMeetSpot,
@@ -83,10 +82,14 @@ export async function apiDeleteEvent(eventId: string): Promise<void> {
 export async function apiAddChecklistItem(
   eventId: string,
   body: {
-    section: ChecklistSection;
+    section: string;
     label: string;
     sort_order: number;
     estimated_cost?: number | null;
+    owner_role?: string | null;
+    deadline?: string | null;
+    milestone_status?: ChecklistItem["milestone_status"];
+    is_approval?: boolean;
   }
 ): Promise<ChecklistItem> {
   return apiFetchJson<ChecklistItem>(`/api/events/${eventId}/checklist`, {

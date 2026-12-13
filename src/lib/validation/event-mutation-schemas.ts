@@ -193,6 +193,10 @@ export const checklistItemCreateSchema = z
     label: z.string().trim().min(1).max(2000),
     sort_order: z.number().int().min(0).max(1_000_000),
     estimated_cost: z.union([moneyNonneg, z.null()]).optional(),
+    owner_role: z.union([z.string().trim().max(200), z.null()]).optional(),
+    deadline: z.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.null()]).optional(),
+    milestone_status: milestoneStatusSchema.optional(),
+    is_approval: z.boolean().optional(),
   })
   .strict();
 
@@ -234,6 +238,8 @@ export const checklistManagerPatchSchema = z
     deadline: z.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.null()]).optional(),
     offset_days: z.union([z.number().int().min(-3650).max(3650), z.null()]).optional(),
     is_approval: z.boolean().optional(),
+    signed_off_by: z.union([z.string().trim().max(200), z.null()]).optional(),
+    signed_off_at: z.union([z.string().max(40), z.null()]).optional(),
   })
   .strict()
   .refine(

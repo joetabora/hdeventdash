@@ -547,13 +547,25 @@ export async function addChecklistItem(
     label: string;
     sort_order: number;
     estimated_cost?: number | null;
+    owner_role?: string | null;
+    deadline?: string | null;
+    milestone_status?: ChecklistItem["milestone_status"];
+    is_approval?: boolean | null;
   }
 ) {
   const { data, error } = await supabase
     .from("checklist_items")
     .insert({
-      ...item,
+      event_id: item.event_id,
+      section: item.section,
+      label: item.label,
+      sort_order: item.sort_order,
       estimated_cost: item.estimated_cost ?? null,
+      owner_role: item.owner_role ?? null,
+      deadline: item.deadline ?? null,
+      milestone_status: item.milestone_status ?? "not_started",
+      is_approval: item.is_approval ?? false,
+      is_checked: false,
     })
     .select()
     .single();

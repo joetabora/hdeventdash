@@ -10,7 +10,14 @@ import {
 } from "@/lib/validation/event-mutation-schemas";
 import { parseUuidParam, parseWithSchema, readJsonBody } from "@/lib/validation/request-json";
 
-function withMilestoneCheck<T extends { milestone_status?: string; is_checked?: boolean }>(
+function withMilestoneCheck<
+  T extends {
+    milestone_status?: string;
+    is_checked?: boolean;
+    signed_off_by?: string | null;
+    signed_off_at?: string | null;
+  },
+>(
   patch: T,
   approval: boolean,
   signer: string | null
@@ -19,10 +26,21 @@ function withMilestoneCheck<T extends { milestone_status?: string; is_checked?: 
     ...patch,
   };
   if (patch.milestone_status === "complete") next.is_checked = true;
-  else if (patch.milestone_status) next.is_checked = false;
+  else if (patch.milestone_status) {
+    next.is_checked = false;
+    if (approval) {
+      next.signed_off_by = null;
+      next.signed_off_at = null;
+    }
+  }
   if (approval && patch.milestone_status === "complete") {
-    next.signed_off_by = signer;
-    next.signed_off_at = new Date().toISOString();
+    const named = patch.signed_off_by?.trim();
+    next.signed_off_by = named || signer;
+    const when = patch.signed_off_at?.trim();
+    next.signed_off_at =
+      when && /^\d{4}-\d{2}-\d{2}$/.test(when)
+        ? `${when}T12:00:00.000Z`
+        : when || new Date().toISOString();
   }
   return next;
 }

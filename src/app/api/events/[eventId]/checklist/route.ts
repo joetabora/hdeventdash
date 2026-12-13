@@ -36,6 +36,10 @@ export async function POST(
       label: parsed.data.label,
       sort_order: parsed.data.sort_order,
       estimated_cost: parsed.data.estimated_cost ?? null,
+      owner_role: parsed.data.owner_role ?? null,
+      deadline: parsed.data.deadline ?? null,
+      milestone_status: parsed.data.milestone_status ?? "not_started",
+      is_approval: parsed.data.is_approval ?? false,
     });
     return NextResponse.json(row);
   } catch (e) {

@@ -2,9 +2,14 @@
 
 import { Fragment, useState } from "react";
 import { format, parseISO } from "date-fns";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, Trash2 } from "lucide-react";
 import type { ChecklistItem, Event } from "@/types/database";
-import { apiPatchChecklistItem, apiPatchEvent } from "@/lib/events-api-client";
+import {
+  apiAddChecklistItem,
+  apiDeleteChecklistItem,
+  apiPatchChecklistItem,
+  apiPatchEvent,
+} from "@/lib/events-api-client";
 import { showError } from "@/lib/toast";
 import { cn } from "@/lib/cn";
 import { Card } from "@/components/ui/card";
@@ -38,6 +43,8 @@ export function EventLifecyclePanel({
   onEvent,
   onChecklistInvalidate,
   onOptimisticPatch,
+  onChecklistAdd,
+  onChecklistRemove,
   compact = false,
   focusPhase,
 }: {
@@ -47,6 +54,8 @@ export function EventLifecyclePanel({
   onEvent: (event: Event) => void;
   onChecklistInvalidate: () => void;
   onOptimisticPatch?: (itemId: string, updates: Partial<ChecklistItem>) => void;
+  onChecklistAdd?: (item: ChecklistItem) => void;
+  onChecklistRemove?: (itemId: string) => void;
   /** Event-day live mode keeps the signal and hides the full matrix. */
   compact?: boolean;
   /** Limit the matrix to one playbook phase. */
@@ -245,6 +254,16 @@ export function EventLifecyclePanel({
         </div>
       ) : null}
 
+      {!compact ? (
+        <ApprovalBoard
+          event={event}
+          rows={rows.filter((item) => item.is_approval)}
+          openCount={openGates.length}
+          canManage={canManage}
+          onChecklistInvalidate={onChecklistInvalidate}
+          onOptimisticPatch={onOptimisticPatch}
+        />
+      ) : (
       <div className="mt-4 rounded-lg border border-border-subtle bg-surface-base/40 px-3 py-3">
         <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-harley-text-muted">
           Open approval gates
@@ -262,6 +281,7 @@ export function EventLifecyclePanel({
           </ul>
         )}
       </div>
+      )}
 
       {!compact && !phased ? (
         <div className="mt-5 rounded-xl border border-dashed border-border-subtle px-4 py-6 text-center">
@@ -282,8 +302,11 @@ export function EventLifecyclePanel({
           event={event}
           rows={matrixRows}
           canManage={canManage}
+          showEmptyPhases={!focusPhase}
           onChecklistInvalidate={onChecklistInvalidate}
           onOptimisticPatch={onOptimisticPatch}
+          onChecklistAdd={onChecklistAdd}
+          onChecklistRemove={onChecklistRemove}
         />
       ) : null}
     </Card>
@@ -308,23 +331,32 @@ function MilestoneMatrix({
   event,
   rows,
   canManage,
+  showEmptyPhases,
   onChecklistInvalidate,
   onOptimisticPatch,
+  onChecklistAdd,
+  onChecklistRemove,
 }: {
   event: Event;
   rows: ChecklistItem[];
   canManage: boolean;
+  showEmptyPhases: boolean;
   onChecklistInvalidate: () => void;
   onOptimisticPatch?: (itemId: string, updates: Partial<ChecklistItem>) => void;
+  onChecklistAdd?: (item: ChecklistItem) => void;
+  onChecklistRemove?: (itemId: string) => void;
 }) {
   const grouped = LIFECYCLE_PHASES.map((phase) => ({
     phase,
     items: rows.filter((item) => item.section === phase.id),
-  })).filter((group) => group.items.length > 0);
+  })).filter((group) => showEmptyPhases || group.items.length > 0);
 
   return (
     <div className="mt-5 overflow-x-auto">
-      <table className="w-full min-w-[720px] text-left text-sm">
+      <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-harley-text-muted">
+        Responsibility matrix
+      </p>
+      <table className="w-full min-w-[860px] text-left text-sm">
         <thead>
           <tr className="border-b border-border-subtle text-[10px] font-semibold uppercase tracking-[0.08em] text-harley-text-muted">
             <th className="px-2 py-2">Deliverable</th>
@@ -332,13 +364,16 @@ function MilestoneMatrix({
             <th className="px-2 py-2">Deadline</th>
             <th className="px-2 py-2">Status</th>
             <th className="px-2 py-2">Notes</th>
+            <th className="px-2 py-2">
+              <span className="sr-only">Actions</span>
+            </th>
           </tr>
         </thead>
         <tbody>
           {grouped.map((group) => (
             <Fragment key={group.phase.id}>
               <tr className="bg-surface-base/40">
-                <td colSpan={5} className="px-2 py-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-harley-orange">
+                <td colSpan={6} className="px-2 py-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-harley-orange">
                   {group.phase.label}
                 </td>
               </tr>
@@ -350,8 +385,23 @@ function MilestoneMatrix({
                   canManage={canManage}
                   onChecklistInvalidate={onChecklistInvalidate}
                   onOptimisticPatch={onOptimisticPatch}
+                  onChecklistRemove={onChecklistRemove}
                 />
               ))}
+              {canManage ? (
+                <tr>
+                  <td colSpan={6} className="px-2 py-2">
+                    <AddMilestone
+                      event={event}
+                      phase={group.phase.id}
+                      sortOrder={
+                        group.items.reduce((max, item) => Math.max(max, item.sort_order), 0) + 1
+                      }
+                      onChecklistAdd={onChecklistAdd}
+                    />
+                  </td>
+                </tr>
+              ) : null}
             </Fragment>
           ))}
         </tbody>
@@ -360,77 +410,147 @@ function MilestoneMatrix({
   );
 }
 
+const fieldClass =
+  "w-full rounded-md border border-border-subtle bg-surface-base px-2 py-1.5 text-xs text-harley-text";
+
 function MilestoneRow({
   event,
   item,
   canManage,
   onChecklistInvalidate,
   onOptimisticPatch,
+  onChecklistRemove,
 }: {
   event: Event;
   item: ChecklistItem;
   canManage: boolean;
   onChecklistInvalidate: () => void;
   onOptimisticPatch?: (itemId: string, updates: Partial<ChecklistItem>) => void;
+  onChecklistRemove?: (itemId: string) => void;
 }) {
   const status = milestoneStatusOf(item);
-  const due = deadlineFor(item, event.date);
-  let dueLabel = "—";
-  if (due) {
-    try {
-      dueLabel = format(parseISO(due), "MMM d");
-    } catch {
-      dueLabel = due;
-    }
-  }
+  const due = deadlineFor(item, event.date) ?? "";
+  const knownOwner = (OWNER_ROLES as readonly string[]).includes(item.owner_role ?? "");
+  const [ownerMode, setOwnerMode] = useState<"role" | "custom">(
+    item.owner_role && !knownOwner ? "custom" : "role"
+  );
+  const [customOwner, setCustomOwner] = useState(knownOwner ? "" : (item.owner_role ?? ""));
 
   async function patch(updates: Partial<ChecklistItem>) {
     onOptimisticPatch?.(item.id, updates);
     try {
-      await apiPatchChecklistItem(event.id, item.id, updates);
+      const saved = await apiPatchChecklistItem(event.id, item.id, updates);
+      onOptimisticPatch?.(item.id, saved);
     } catch (error) {
       onChecklistInvalidate();
       showError(error instanceof Error ? error.message : "Could not save the milestone.");
     }
   }
 
+  async function remove() {
+    if (!window.confirm(`Delete “${item.label}”?`)) return;
+    onChecklistRemove?.(item.id);
+    try {
+      await apiDeleteChecklistItem(event.id, item.id);
+    } catch (error) {
+      onChecklistInvalidate();
+      showError(error instanceof Error ? error.message : "Could not delete the milestone.");
+    }
+  }
+
   return (
     <tr className="border-b border-border-subtle/70 align-top">
       <td className="px-2 py-3">
-        <p className="font-medium text-harley-text">{item.label}</p>
+        {canManage ? (
+          <input
+            aria-label={`Deliverable name for ${item.label}`}
+            defaultValue={item.label}
+            key={`${item.id}:${item.label}`}
+            onBlur={(e) => {
+              const next = e.target.value.trim();
+              if (!next || next === item.label) return;
+              void patch({ label: next });
+            }}
+            className={fieldClass}
+          />
+        ) : (
+          <p className="font-medium text-harley-text">{item.label}</p>
+        )}
         {item.is_approval ? (
           <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-harley-warning">
             <ShieldCheck className="h-3.5 w-3.5" />
             Approval gate
-            {item.signed_off_by ? ` · ${item.signed_off_by}` : ""}
           </p>
         ) : null}
       </td>
-      <td className="px-2 py-3 text-harley-text-muted">
-        <p>{milestoneOwner(item)}</p>
+      <td className="px-2 py-3">
         {canManage ? (
-          <label className="mt-2 block text-[11px]">
-            <span className="sr-only">Owner role for {item.label}</span>
+          <div className="space-y-1">
             <select
-              className="w-full rounded-md border border-border-subtle bg-surface-base px-2 py-1 text-xs text-harley-text"
-              value={item.owner_role ?? ""}
-              onChange={(e) => void patch({ owner_role: e.target.value || null })}
+              aria-label={`Owner for ${item.label}`}
+              className={fieldClass}
+              value={ownerMode === "custom" ? "__custom" : (item.owner_role ?? "")}
+              onChange={(e) => {
+                if (e.target.value === "__custom") {
+                  setOwnerMode("custom");
+                  setCustomOwner(knownOwner ? "" : (item.owner_role ?? ""));
+                  return;
+                }
+                setOwnerMode("role");
+                void patch({ owner_role: e.target.value || null });
+              }}
             >
-              <option value="">Role</option>
+              <option value="">Unassigned</option>
               {OWNER_ROLES.map((role) => (
                 <option key={role} value={role}>
                   {role}
                 </option>
               ))}
+              <option value="__custom">Custom</option>
             </select>
-          </label>
-        ) : null}
+            {ownerMode === "custom" ? (
+              <input
+                aria-label={`Custom owner for ${item.label}`}
+                value={customOwner}
+                onChange={(e) => setCustomOwner(e.target.value)}
+                onBlur={() => {
+                  const next = customOwner.trim();
+                  if (next === (item.owner_role ?? "")) return;
+                  void patch({ owner_role: next || null });
+                }}
+                className={fieldClass}
+                placeholder="Custom owner"
+              />
+            ) : null}
+          </div>
+        ) : (
+          <p className="text-harley-text-muted">{milestoneOwner(item)}</p>
+        )}
       </td>
-      <td className="whitespace-nowrap px-2 py-3 text-harley-text-muted">{dueLabel}</td>
+      <td className="px-2 py-3">
+        {canManage ? (
+          <input
+            aria-label={`Deadline for ${item.label}`}
+            type="date"
+            value={due}
+            onChange={(e) =>
+              void patch({
+                deadline: e.target.value || null,
+                offset_days: null,
+              })
+            }
+            className={fieldClass}
+          />
+        ) : (
+          <span className="whitespace-nowrap text-harley-text-muted">
+            {due ? format(parseISO(due), "MMM d") : "—"}
+          </span>
+        )}
+      </td>
       <td className="px-2 py-3">
         <select
           aria-label={`Status for ${item.label}`}
-          className="w-full rounded-md border border-border-subtle bg-surface-base px-2 py-1.5 text-xs text-harley-text"
+          className={fieldClass}
           value={status}
           onChange={(e) => {
             const milestone_status = e.target.value as MilestoneStatus;
@@ -461,11 +581,276 @@ function MilestoneRow({
             if (next === (item.comment ?? "")) return;
             void patch({ comment: next || null });
           }}
-          className="w-full rounded-md border border-border-subtle bg-surface-base px-2 py-1.5 text-xs text-harley-text"
+          className={fieldClass}
           placeholder="Note"
         />
       </td>
+      <td className="px-2 py-3">
+        {canManage ? (
+          <button
+            type="button"
+            aria-label={`Delete ${item.label}`}
+            className="rounded-md p-1.5 text-harley-text-muted hover:text-harley-danger"
+            onClick={() => void remove()}
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        ) : null}
+      </td>
     </tr>
+  );
+}
+
+function AddMilestone({
+  event,
+  phase,
+  sortOrder,
+  onChecklistAdd,
+}: {
+  event: Event;
+  phase: LifecyclePhaseId;
+  sortOrder: number;
+  onChecklistAdd?: (item: ChecklistItem) => void;
+}) {
+  const [label, setLabel] = useState("");
+  const [owner, setOwner] = useState("Events Lead");
+  const [custom, setCustom] = useState("");
+  const [deadline, setDeadline] = useState("");
+  const [approval, setApproval] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function add() {
+    const name = label.trim();
+    if (!name) return;
+    setBusy(true);
+    try {
+      const row = await apiAddChecklistItem(event.id, {
+        section: phase,
+        label: name,
+        sort_order: sortOrder,
+        owner_role: owner === "__custom" ? custom.trim() || null : owner,
+        deadline: deadline || null,
+        milestone_status: "not_started",
+        is_approval: approval,
+      });
+      onChecklistAdd?.(row);
+      setLabel("");
+      setDeadline("");
+      setApproval(false);
+    } catch (error) {
+      showError(error instanceof Error ? error.message : "Could not add the milestone.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-end gap-2">
+      <label className="min-w-[12rem] flex-1 text-[11px] text-harley-text-muted">
+        New deliverable
+        <input
+          value={label}
+          onChange={(e) => setLabel(e.target.value)}
+          className={`${fieldClass} mt-1`}
+          placeholder="Add a milestone"
+        />
+      </label>
+      <label className="text-[11px] text-harley-text-muted">
+        Owner
+        <select
+          value={owner}
+          onChange={(e) => setOwner(e.target.value)}
+          className={`${fieldClass} mt-1`}
+        >
+          {OWNER_ROLES.map((role) => (
+            <option key={role} value={role}>
+              {role}
+            </option>
+          ))}
+          <option value="__custom">Custom</option>
+        </select>
+      </label>
+      {owner === "__custom" ? (
+        <input
+          value={custom}
+          onChange={(e) => setCustom(e.target.value)}
+          className={fieldClass}
+          placeholder="Custom owner"
+          aria-label="Custom owner"
+        />
+      ) : null}
+      <label className="text-[11px] text-harley-text-muted">
+        Deadline
+        <input
+          type="date"
+          value={deadline}
+          onChange={(e) => setDeadline(e.target.value)}
+          className={`${fieldClass} mt-1`}
+        />
+      </label>
+      <label className="flex items-center gap-1.5 pb-1.5 text-xs text-harley-text">
+        <input
+          type="checkbox"
+          checked={approval}
+          onChange={(e) => setApproval(e.target.checked)}
+        />
+        Approval gate
+      </label>
+      <Button type="button" size="sm" disabled={busy || !label.trim()} onClick={() => void add()}>
+        {busy ? "Adding…" : "Add"}
+      </Button>
+    </div>
+  );
+}
+
+function ApprovalBoard({
+  event,
+  rows,
+  openCount,
+  canManage,
+  onChecklistInvalidate,
+  onOptimisticPatch,
+}: {
+  event: Event;
+  rows: ChecklistItem[];
+  openCount: number;
+  canManage: boolean;
+  onChecklistInvalidate: () => void;
+  onOptimisticPatch?: (itemId: string, updates: Partial<ChecklistItem>) => void;
+}) {
+  return (
+    <div className="mt-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-harley-text-muted">
+          Approval checkpoints
+        </p>
+        <p className="text-xs text-harley-text-muted">
+          {openCount === 0 ? "All signed" : `${openCount} open`}
+        </p>
+      </div>
+      {rows.length === 0 ? (
+        <p className="mt-2 text-sm text-harley-text-muted">No approval gates on this timeline yet.</p>
+      ) : (
+        <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+          {rows.map((item) => (
+            <ApprovalCard
+              key={item.id}
+              event={event}
+              item={item}
+              canManage={canManage}
+              onChecklistInvalidate={onChecklistInvalidate}
+              onOptimisticPatch={onOptimisticPatch}
+            />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function ApprovalCard({
+  event,
+  item,
+  canManage,
+  onChecklistInvalidate,
+  onOptimisticPatch,
+}: {
+  event: Event;
+  item: ChecklistItem;
+  canManage: boolean;
+  onChecklistInvalidate: () => void;
+  onOptimisticPatch?: (itemId: string, updates: Partial<ChecklistItem>) => void;
+}) {
+  const approved = milestoneStatusOf(item) === "complete";
+  const [name, setName] = useState(item.signed_off_by ?? "");
+  const [date, setDate] = useState(item.signed_off_at?.slice(0, 10) ?? "");
+
+  async function patch(updates: Partial<ChecklistItem>) {
+    onOptimisticPatch?.(item.id, updates);
+    try {
+      const saved = await apiPatchChecklistItem(event.id, item.id, updates);
+      onOptimisticPatch?.(item.id, saved);
+    } catch (error) {
+      onChecklistInvalidate();
+      showError(error instanceof Error ? error.message : "Could not update the approval.");
+    }
+  }
+
+  let when = "";
+  if (item.signed_off_at) {
+    try {
+      when = format(parseISO(item.signed_off_at), "MMM d, yyyy");
+    } catch {
+      when = item.signed_off_at.slice(0, 10);
+    }
+  }
+
+  return (
+    <li
+      className={cn(
+        "rounded-lg border px-3 py-3",
+        approved
+          ? "border-harley-success/40 bg-harley-success/10"
+          : "border-harley-warning/40 bg-harley-warning/10"
+      )}
+    >
+      <p className="text-sm font-medium text-harley-text">{item.label}</p>
+      <p className="mt-1 text-xs text-harley-text-muted">
+        {approved ? "Approved" : "Open"}
+        {approved && item.signed_off_by ? ` · ${item.signed_off_by}` : ""}
+        {approved && when ? ` · ${when}` : ""}
+      </p>
+      {canManage ? (
+        <div className="mt-2 space-y-2">
+          <input
+            aria-label={`Approver for ${item.label}`}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className={fieldClass}
+            placeholder="Approver name"
+          />
+          <input
+            aria-label={`Approval date for ${item.label}`}
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className={fieldClass}
+          />
+          {approved ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() =>
+                void patch({
+                  milestone_status: "not_started",
+                  is_checked: false,
+                  signed_off_by: null,
+                  signed_off_at: null,
+                })
+              }
+            >
+              Reopen
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() =>
+                void patch({
+                  milestone_status: "complete",
+                  is_checked: true,
+                  signed_off_by: name.trim() || null,
+                  signed_off_at: date || null,
+                })
+              }
+            >
+              Mark approved
+            </Button>
+          )}
+        </div>
+      ) : null}
+    </li>
   );
 }
 

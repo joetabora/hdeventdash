@@ -129,7 +129,7 @@ export function PostEventEvaluation({
           placeholder="What the partners delivered, and whether to renew."
         />
         <Textarea
-          label="Guest feedback"
+          label="Guest feedback summary"
           value={feedback}
           onChange={(e) => setFeedback(e.target.value)}
           rows={3}
@@ -137,7 +137,7 @@ export function PostEventEvaluation({
           placeholder="What guests said on site, in surveys, or to the floor team."
         />
         <Textarea
-          label="Lessons and recommendations"
+          label="Lessons learned / recommendations"
           value={lessons}
           onChange={(e) => setLessons(e.target.value)}
           rows={4}
