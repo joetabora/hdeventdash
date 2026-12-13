@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Event Operations Playbook — Joseph Tabora</title>
+  <style>
+    @page {
+      size: Letter;
+      margin: 0;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #fff;
+      color: #1a1612;
+      font-family: Inter, "Noto Sans", sans-serif;
+      font-weight: 400;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .sheet {
+      width: 8.5in;
+      height: 11in;
+      padding: 0.48in 0.58in 0.42in;
+      position: relative;
+      overflow: hidden;
+      page-break-after: always;
+      break-after: page;
+      background: #fff;
+    }
+
+    .sheet:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+
+    .footer {
+      position: absolute;
+      left: 0.58in;
+      right: 0.58in;
+      bottom: 0.28in;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-top: 1px solid #e4ddd2;
+      padding-top: 0.08in;
+      font-size: 8pt;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #8a8176;
+    }
+
+    .kicker {
+      font-size: 8.5pt;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #d3541a;
+      margin: 0 0 0.08in;
+    }
+
+    h1 {
+      font-size: 28pt;
+      font-weight: 650;
+      letter-spacing: -0.03em;
+      line-height: 0.98;
+      margin: 0 0 0.1in;
+    }
+
+    .byline {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 10pt;
+      color: #5e584f;
+      margin: 0 0 0.16in;
+    }
+
+    .byline strong {
+      color: #1a1612;
+      font-weight: 600;
+    }
+
+    .lede {
+      font-size: 11pt;
+      line-height: 1.4;
+      margin: 0 0 0.16in;
+      max-width: 7.2in;
+    }
+
+    .phases {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.08in;
+      margin: 0 0 0.2in;
+    }
+
+    .phase {
+      background: #1a1612;
+      color: #fff;
+      padding: 0.08in 0.09in 0.09in;
+      min-height: 0.62in;
+    }
+
+    .phase .n {
+      display: block;
+      font-size: 8pt;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: #f0a07a;
+      margin-bottom: 0.02in;
+    }
+
+    .phase .t {
+      display: block;
+      font-size: 9.5pt;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      line-height: 1.15;
+    }
+
+    h2 {
+      font-size: 15pt;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.06in;
+      line-height: 1.1;
+    }
+
+    h2 .num {
+      color: #d3541a;
+      font-weight: 600;
+      margin-right: 0.08in;
+    }
+
+    .section-lead {
+      margin: 0 0 0.12in;
+      font-size: 10.5pt;
+      line-height: 1.38;
+      color: #3a342c;
+    }
+
+    h3 {
+      font-size: 9pt;
+      font-weight: 650;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin: 0 0 0.06in;
+      color: #1a1612;
+    }
+
+    p { margin: 0; }
+
+    ul {
+      margin: 0;
+      padding: 0 0 0 0.16in;
+    }
+
+    li {
+      margin: 0 0 0.035in;
+      padding: 0;
+      line-height: 1.32;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.16in 0.22in;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 0.12in 0.16in;
+    }
+
+    .card {
+      background: #f6f1e8;
+      padding: 0.1in 0.12in 0.11in;
+    }
+
+    .card p, .card li, .prose {
+      font-size: 9.5pt;
+      line-height: 1.34;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.12in;
+    }
+
+    .rule {
+      height: 1px;
+      background: #e4ddd2;
+      margin: 0.14in 0;
+      border: 0;
+    }
+
+    .goal {
+      display: flex;
+      gap: 0.14in;
+      align-items: stretch;
+      margin-top: 0.12in;
+    }
+
+    .goal-num {
+      flex: 0 0 1.45in;
+      background: #d3541a;
+      color: #fff;
+      padding: 0.1in 0.12in;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .goal-num .big {
+      font-size: 22pt;
+      font-weight: 650;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+
+    .goal-num .lbl {
+      font-size: 8pt;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-top: 0.03in;
+      opacity: 0.92;
+    }
+
+    .goal-copy {
+      flex: 1;
+      border: 1px solid #e4ddd2;
+      padding: 0.1in 0.12in;
+      font-size: 9.5pt;
+      line-height: 1.35;
+      display: flex;
+      align-items: center;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 9pt;
+      line-height: 1.3;
+    }
+
+    th {
+      text-align: left;
+      font-size: 7.5pt;
+      font-weight: 650;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #8a8176;
+      padding: 0.04in 0.06in 0.04in 0;
+      border-bottom: 1px solid #1a1612;
+    }
+
+    td {
+      padding: 0.045in 0.08in 0.045in 0;
+      border-bottom: 1px solid #e4ddd2;
+      vertical-align: top;
+    }
+
+    td.day {
+      font-weight: 650;
+      width: 0.95in;
+      color: #1a1612;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.04in;
+    }
+
+    .chip {
+      font-size: 8pt;
+      line-height: 1.2;
+      padding: 0.03in 0.06in;
+      background: #fff;
+      border: 1px solid #e4ddd2;
+    }
+
+    .spec {
+      display: grid;
+      grid-template-columns: 1.15in 1fr;
+      gap: 0.02in 0.08in;
+      font-size: 8.5pt;
+      line-height: 1.3;
+    }
+
+    .spec span:nth-child(odd) {
+      font-weight: 600;
+      color: #3a342c;
+    }
+
+    .metric {
+      display: grid;
+      grid-template-columns: 0.28in 1.35in 1fr;
+      gap: 0.06in;
+      padding: 0.07in 0;
+      border-bottom: 1px solid #e4ddd2;
+      align-items: start;
+    }
+
+    .metric .idx {
+      font-weight: 650;
+      color: #d3541a;
+      font-size: 11pt;
+    }
+
+    .metric .name {
+      font-weight: 650;
+      font-size: 10.5pt;
+      letter-spacing: -0.01em;
+    }
+
+    .metric .how {
+      font-size: 9.5pt;
+      line-height: 1.32;
+      color: #3a342c;
+    }
+
+    .money {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.08in;
+      margin-top: 0.1in;
+    }
+
+    .money div {
+      background: #1a1612;
+      color: #fff;
+      padding: 0.08in 0.1in 0.09in;
+    }
+
+    .money .lbl {
+      display: block;
+      font-size: 7.5pt;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #f0a07a;
+      margin-bottom: 0.03in;
+      font-weight: 600;
+    }
+
+    .money .val {
+      display: block;
+      font-size: 9.5pt;
+      font-weight: 600;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+    }
+
+    .decision {
+      margin-top: 0.12in;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr;
+      gap: 0.08in;
+    }
+
+    .decision div {
+      border-top: 3px solid #d3541a;
+      padding-top: 0.06in;
+    }
+
+    .decision strong {
+      display: block;
+      font-size: 10.5pt;
+      margin-bottom: 0.02in;
+    }
+
+    .decision span {
+      display: block;
+      font-size: 8.5pt;
+      line-height: 1.3;
+      color: #5e584f;
+    }
+
+    .note {
+      margin-top: 0.12in;
+      font-size: 9.5pt;
+      line-height: 1.38;
+      color: #3a342c;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PAGE 1 -->
+  <section class="sheet">
+    <p class="kicker">Event operations</p>
+    <h1>From a blank page<br />to a counted result.</h1>
+    <div class="byline">
+      <span><strong>Joseph Tabora</strong> · Milwaukee Harley-Davidson</span>
+      <span>December 2026</span>
+    </div>
+    <p class="lede">
+      This is how I run a large public event. I built it at Milwaukee Harley-Davidson, where the event has to bring people through the door, give them a reason to stay, and show up afterward in attendance, leads, and sales. The order stays the same in any room: set the number first, publish one story, run the week on a clock, and judge the turnout against that number.
+    </p>
+
+    <div class="phases">
+      <div class="phase"><span class="n">01</span><span class="t">Define the event</span></div>
+      <div class="phase"><span class="n">02</span><span class="t">Prepare the team</span></div>
+      <div class="phase"><span class="n">03</span><span class="t">Publish one story</span></div>
+      <div class="phase"><span class="n">04</span><span class="t">Run the week</span></div>
+      <div class="phase"><span class="n">05</span><span class="t">Measure turnout</span></div>
+    </div>
+
+    <h2><span class="num">01</span>Define the event</h2>
+    <p class="section-lead">Purpose is written down before a vendor is booked or a flyer is requested. Three jobs, every time:</p>
+
+    <div class="grid-3">
+      <div class="card">
+        <h3>Traffic</h3>
+        <p>Give people a reason to come to this place, on this day.</p>
+      </div>
+      <div class="card">
+        <h3>A result</h3>
+        <p>At the dealership that means a real chance at merchandise, parts, and vehicle sales during event hours.</p>
+      </div>
+      <div class="card">
+        <h3>An experience</h3>
+        <p>Something the guest does, not a backdrop they walk past. The rider community stays when there is something to do.</p>
+      </div>
+    </div>
+
+    <div class="goal">
+      <div class="goal-num">
+        <span class="big">35</span>
+        <span class="lbl">QR scans, default</span>
+      </div>
+      <div class="goal-copy">
+        Every event gets one engagement goal with a number on it. Thirty-five QR scans is the working default. The target can change with the event. It is written on the record, with a plain-language label, before creative starts. Later, turnout is compared with this number.
+      </div>
+    </div>
+
+    <hr class="rule" />
+
+    <div class="grid-2">
+      <div>
+        <h3>On the event record</h3>
+        <ul class="prose">
+          <li>Name, date, start and end, location, and a named owner</li>
+          <li>Who it is for, and the event type</li>
+          <li>A planned budget</li>
+          <li>Food, entertainment, perks, tone, required phrases, and RSVP notes, filled only with what is true</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Core activities, each with a cost</h3>
+        <ul class="prose">
+          <li>Food</li>
+          <li>Entertainment</li>
+          <li>On-site experiences (bike activities at the dealership)</li>
+          <li>Guest engagement: raffle, keyword, QR, contest</li>
+        </ul>
+        <p class="prose" style="margin-top: 0.08in;">
+          Line costs roll into that location’s month, next to the planned budget and every other event already on the calendar. The plan fits the monthly cap before I commit.
+        </p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 0.16in;">
+      <h3>Defined means these are filled in</h3>
+      <p>A named owner. A number for the goal. A budget that fits the month. Four activity lines, each with a cost. When any of those is still blank, the event is not ready for a vendor or a flyer.</p>
+    </div>
+
+    <footer class="footer">
+      <span>Joseph Tabora</span>
+      <span>Event operations playbook</span>
+      <span>1</span>
+    </footer>
+  </section>
+
+  <!-- PAGE 2 -->
+  <section class="sheet">
+    <p class="kicker">02 · Prepare</p>
+    <h2>Prepare the team and the floor</h2>
+    <p class="section-lead">
+      Managers see the event once the flyer is finished, so the review is about the real piece. An event inside five days with this list still open is treated as at risk, in time to fix it.
+    </p>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Lock before anything is public</h3>
+        <ul>
+          <li>Theme and core activities final</li>
+          <li>Outside vendors secured: food, music, charity, merchant</li>
+          <li>Permits in for food, music, and raffles</li>
+          <li>Marketing assets requested with dates, details, and formats</li>
+          <li>Flyer, print and digital, and social graphics in hand</li>
+          <li>CRM email segment built and ready to send</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Then brief the building</h3>
+        <ul>
+          <li>Share the finished flyer with team managers</li>
+          <li>Name who is on the grill, the games, the raffle, and the floor</li>
+          <li>Draw the layout, indoor or outdoor</li>
+          <li>Present it to managers</li>
+          <li>Hand staff the version they will actually use</li>
+        </ul>
+      </div>
+    </div>
+
+    <hr class="rule" />
+
+    <h3>Every seat has a name</h3>
+    <p class="section-lead" style="margin-bottom: 0.08in;">
+      The seats below are how a dealership event is staffed. At another venue the titles change. Someone still owns each seat, including a leader who has been briefed and partners who have confirmed.
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>Seat</th>
+          <th>Owns</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="day">Marketing</td>
+          <td>Creative, web, social, email, and the public clock for the week</td>
+        </tr>
+        <tr>
+          <td class="day">Sales</td>
+          <td>Guests who are ready to talk about a motorcycle, and the follow-up list</td>
+        </tr>
+        <tr>
+          <td class="day">Service</td>
+          <td>Shop conversations, ride-related questions, and anything that has to work on the day</td>
+        </tr>
+        <tr>
+          <td class="day">Merchandise</td>
+          <td>MotorClothes floor, displays, and the sales lift we will measure afterward</td>
+        </tr>
+        <tr>
+          <td class="day">Leadership</td>
+          <td>General manager or owner, briefed on the layout, the spend, and the goal</td>
+        </tr>
+        <tr>
+          <td class="day">Partners</td>
+          <td>Volunteers and charities confirmed, with a job, a time, and a point of contact</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <hr class="rule" />
+
+    <h3>Materials I account for before the truck is loaded</h3>
+    <div class="chips" style="margin-top: 0.08in;">
+      <span class="chip">Tent</span>
+      <span class="chip">Tables</span>
+      <span class="chip">Tablecloths</span>
+      <span class="chip">Chairs</span>
+      <span class="chip">Staged motorcycle</span>
+      <span class="chip">Flyers printed</span>
+      <span class="chip">Poster and holder</span>
+      <span class="chip">iPad</span>
+      <span class="chip">Giveaway item</span>
+      <span class="chip">Giveaway keyword</span>
+      <span class="chip">Bounce-back cash</span>
+      <span class="chip">Other swag</span>
+      <span class="chip">Facebook graphic</span>
+      <span class="chip">Instagram graphic</span>
+      <span class="chip">Web banner</span>
+      <span class="chip">Email graphic</span>
+      <span class="chip">Email script</span>
+      <span class="chip">Phone script</span>
+      <span class="chip">Text script</span>
+      <span class="chip">Text blast sent</span>
+      <span class="chip">Balloons</span>
+      <span class="chip">Flags</span>
+      <span class="chip">Guitar, when the event calls for it</span>
+    </div>
+    <p class="note">
+      Each item has a note for who has it and where it lives. Graphics and scripts sit on the same list as tents. A missing email script fails the event the same way a missing table does.
+    </p>
+
+    <footer class="footer">
+      <span>Joseph Tabora</span>
+      <span>Event operations playbook</span>
+      <span>2</span>
+    </footer>
+  </section>
+
+  <!-- PAGE 3 -->
+  <section class="sheet">
+    <p class="kicker">03 · Publish</p>
+    <h2>Publish one story</h2>
+    <p class="section-lead">
+      Creative has a paper trail: art requested, finals received, and the floor map approved. The web banner and the Facebook cover are the files that actually publish, checked before they go up. Copy comes from one briefing, so the website, the Facebook event, and the social posts describe the same day.
+    </p>
+
+    <div class="grid-2">
+      <div>
+        <h3>The briefing</h3>
+        <p class="prose">Event name, date, location, who it is for, food, entertainment, perks, tone, phrases that must appear, and RSVP notes. Only what is true goes into the copy. From that, in order:</p>
+        <ul class="prose" style="margin-top: 0.06in;">
+          <li>Facebook event details, written for someone deciding whether to come</li>
+          <li>A short summary, an SEO title, and a meta description under 150 characters</li>
+          <li>The social campaign for the week</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Files I request by size</h3>
+        <div class="spec">
+          <span>Print</span><span>8.5×11 flyer, 2-up flyer, 22×28 foamboard, 10×3 banner</span>
+          <span>Web</span><span>Web banner, Google banners</span>
+          <span>Facebook</span><span>1920×1005 event, 828×465 cover, 1200×1200 status, 1080×1080 paid</span>
+          <span>Instagram</span><span>1080×1920 stories, 1200×1200 status</span>
+          <span>Email</span><span>850×500 graphic</span>
+          <span>In store</span><span>1920×1080 screen</span>
+        </div>
+      </div>
+    </div>
+
+    <hr class="rule" />
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Website, in this order</h3>
+        <ul>
+          <li>Times, title, and summary</li>
+          <li>SEO title and meta description</li>
+          <li>Detail image from the Facebook cover</li>
+          <li>Page URL and publish dates</li>
+          <li>Web banner, page copy, and a photo if the page needs one</li>
+          <li>RSVP form on the page</li>
+          <li>Open the live page and correct it</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Facebook event, in this order</h3>
+        <ul>
+          <li>Cover uploaded</li>
+          <li>Name, date, and time</li>
+          <li>In person, and the location checked twice</li>
+          <li>Details pasted from the briefing</li>
+          <li>Review, then create</li>
+        </ul>
+        <p style="margin-top: 0.08in;">The public page and the Facebook event match before either one is relied on.</p>
+      </div>
+    </div>
+
+    <hr class="rule" />
+
+    <p class="kicker">04 · The week</p>
+    <h2 style="margin-bottom: 0.08in;">Run the week on a clock</h2>
+    <table>
+      <tbody>
+        <tr>
+          <td class="day">Monday</td>
+          <td>“This week” teaser on social. One post, the event, the day.</td>
+        </tr>
+        <tr>
+          <td class="day">Tuesday</td>
+          <td>CRM email goes out. Catering and delivery orders are placed.</td>
+        </tr>
+        <tr>
+          <td class="day">Wednesday</td>
+          <td>Mid-week post: three days away.</td>
+        </tr>
+        <tr>
+          <td class="day">Friday</td>
+          <td>“Happening tomorrow,” plus a reminder when there is a giveaway. Vendors and deliveries confirmed. Prize, table, and signage staged.</td>
+        </tr>
+        <tr>
+          <td class="day">Event day</td>
+          <td>Setup at 8:30 a.m. Tents, grill, tables, signage, prize station. A staff reminder if anyone is loose. Photo and video while it is happening, a few strong frames for the recap and the next campaign.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note" style="margin-top: 0.08in;">
+      When the event is not on a Saturday, the same cadence counts backward from event day. Guests feel a rhythm. The team is not inventing the plan the night before.
+    </p>
+
+    <footer class="footer">
+      <span>Joseph Tabora</span>
+      <span>Event operations playbook</span>
+      <span>3</span>
+    </footer>
+  </section>
+
+  <!-- PAGE 4 -->
+  <section class="sheet">
+    <p class="kicker">05 · After</p>
+    <h2>How I judge the turnout</h2>
+    <p class="section-lead">
+      The goal was a number. The recap uses the same number, counted. Attendance, leads, and money land in one place, next to the plan that was approved, so the meeting is a comparison and a decision.
+    </p>
+
+    <div class="grid-2" style="margin-bottom: 0.12in;">
+      <div class="card">
+        <h3>Within 24 hours</h3>
+        <ul>
+          <li>Post the best photos and video. A thanks, chosen for quality.</li>
+          <li>Write down attendance. When guests check in, that count is the number.</li>
+          <li>Raffle entries and keywords into the CRM the same day, unless QR already captured them.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Within 3 days</h3>
+        <ul>
+          <li>Thank-you email to the people who came.</li>
+          <li>The next event is in that same note.</li>
+          <li>Manager meeting on the five measures below, with a sales estimate and a short note on what to repeat.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Five measures, every event</h3>
+    <div class="metric">
+      <div class="idx">1</div>
+      <div class="name">Attendance</div>
+      <div class="how">Foot traffic. Check-in count when registration is on. Otherwise a tally taken on the floor. The figure is a count.</div>
+    </div>
+    <div class="metric">
+      <div class="idx">2</div>
+      <div class="name">Leads</div>
+      <div class="how">Entries, keywords, and QR scans, against the goal set on day one. Thirty-five scans, or the number we locked instead.</div>
+    </div>
+    <div class="metric">
+      <div class="idx">3</div>
+      <div class="name">Result in the hours</div>
+      <div class="how">What the event was built to move, measured while it was open. At the dealership: sales lift in merchandise, parts, and vehicle sales.</div>
+    </div>
+    <div class="metric">
+      <div class="idx">4</div>
+      <div class="name">Social</div>
+      <div class="how">Reach, comments, and shares on the week’s posts and the 24-hour recap.</div>
+    </div>
+    <div class="metric">
+      <div class="idx">5</div>
+      <div class="name">Guest feedback</div>
+      <div class="how">What people said, from the floor and the follow-up, written into the recap while it is still fresh.</div>
+    </div>
+
+    <div class="money">
+      <div>
+        <span class="lbl">Revenue</span>
+        <span class="val">Service, merchandise, and vehicle sales, added up</span>
+      </div>
+      <div>
+        <span class="lbl">Event cost</span>
+        <span class="val">Activity lines from the plan, plus what we actually spent</span>
+      </div>
+      <div>
+        <span class="lbl">Net</span>
+        <span class="val">Revenue minus cost</span>
+      </div>
+      <div>
+        <span class="lbl">Return on cost</span>
+        <span class="val">Net divided by cost, once cost is filled in</span>
+      </div>
+    </div>
+
+    <p class="note">
+      A revenue figure without a cost is unfinished. Leads and bikes sold sit beside the dollars, so a crowded day that produced no names is visible, and a quiet day that produced buyers is visible too.
+    </p>
+
+    <div class="decision">
+      <div>
+        <strong>Run it again</strong>
+        <span>The goal was hit and the cost was earned. Keep the shape. Duplicate the plan, and leave last time’s checkmarks, dates, and scores on that event.</span>
+      </div>
+      <div>
+        <strong>Change it</strong>
+        <span>People came, or they spent, and one of those lagged. The recap names the piece that changes next time.</span>
+      </div>
+      <div>
+        <strong>Stop it</strong>
+        <span>Attendance, leads, and the business result all missed, at a cost we can see. The meeting says so out loud.</span>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <span>Joseph Tabora</span>
+      <span>Event operations playbook</span>
+      <span>4</span>
+    </footer>
+  </section>
+
+</body>
+</html>
