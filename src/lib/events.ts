@@ -15,8 +15,10 @@ import {
 import {
   buildMilestoneInserts,
   CANONICAL_CHECKPOINT_LABEL,
+  DEALERSHIP_CHECKLIST_SECTIONS,
   isLifecyclePhase,
   isPhaseMilestone,
+  isWeeklyStatus,
   LEGACY_PHASE_SECTIONS,
   phaseAdvanceBlock,
   resolvePhase,
@@ -301,6 +303,17 @@ export async function createEvent(
     event_time_end?: string | null;
     playbook_workflow?: unknown | null;
     playbook_marketing?: unknown | null;
+    lifecycle_phase?: Event["lifecycle_phase"];
+    weekly_status?: Event["weekly_status"];
+    projected_attendance?: number | null;
+    concept_theme?: string | null;
+    target_audience?: string | null;
+    intended_experience?: string | null;
+    primary_objectives?: string | null;
+    museum_goal_alignment?: string | null;
+    sponsorship_target?: number | null;
+    contingency_amount?: number | null;
+    expense_plan?: Event["expense_plan"];
   }
 ) {
   const { data, error } = await supabase.rpc("create_event_with_checklist", {
@@ -347,12 +360,74 @@ export async function createEvent(
   if (event.event_track === "public" || event.event_track === "private") {
     extra.event_track = event.event_track;
   }
+  extra.lifecycle_phase = isLifecyclePhase(event.lifecycle_phase)
+    ? event.lifecycle_phase
+    : "concept";
+  extra.weekly_status = isWeeklyStatus(event.weekly_status)
+    ? event.weekly_status
+    : "green";
+  if (typeof event.projected_attendance === "number") {
+    extra.projected_attendance = event.projected_attendance;
+  }
 
-  const withPromo =
-    Object.keys(extra).length > 0
-      ? await updateEvent(supabase, created.id, extra)
-      : created;
-  return attachLifecycle(supabase, withPromo);
+  const museum = museumIntakePatch(event);
+  let saved = created;
+  try {
+    saved = await updateEvent(supabase, created.id, { ...extra, ...museum });
+  } catch (error) {
+    if (Object.keys(museum).length === 0 || !isMissingIntakeColumn(error)) throw error;
+    console.error(
+      "Museum intake columns are missing. Run supabase-migration-museum-event-intake.sql.",
+      error
+    );
+    saved = await updateEvent(supabase, created.id, extra);
+  }
+  return attachLifecycle(supabase, saved);
+}
+
+const MUSEUM_INTAKE_TEXT = [
+  "concept_theme",
+  "target_audience",
+  "intended_experience",
+  "primary_objectives",
+  "museum_goal_alignment",
+] as const;
+
+function museumIntakePatch(event: {
+  concept_theme?: string | null;
+  target_audience?: string | null;
+  intended_experience?: string | null;
+  primary_objectives?: string | null;
+  museum_goal_alignment?: string | null;
+  sponsorship_target?: number | null;
+  contingency_amount?: number | null;
+  expense_plan?: Event["expense_plan"];
+}): Partial<Event> {
+  const patch: Partial<Event> = {};
+  for (const key of MUSEUM_INTAKE_TEXT) {
+    const value = event[key];
+    if (typeof value === "string" && value.trim()) patch[key] = value.trim();
+  }
+  if (typeof event.sponsorship_target === "number") {
+    patch.sponsorship_target = event.sponsorship_target;
+  }
+  if (typeof event.contingency_amount === "number") {
+    patch.contingency_amount = event.contingency_amount;
+  }
+  if (event.expense_plan && Object.keys(event.expense_plan).length > 0) {
+    patch.expense_plan = event.expense_plan;
+  }
+  return patch;
+}
+
+function isMissingIntakeColumn(error: unknown): boolean {
+  const message =
+    error && typeof error === "object" && "message" in error
+      ? String((error as { message: unknown }).message)
+      : String(error);
+  return /concept_theme|target_audience|intended_experience|primary_objectives|museum_goal_alignment|sponsorship_target|contingency_amount|expense_plan/i.test(
+    message
+  );
 }
 
 async function attachLifecycle(
@@ -361,7 +436,10 @@ async function attachLifecycle(
 ): Promise<Event> {
   try {
     await seedLifecycleMilestones(supabase, event.id, event.date);
-    if (isLifecyclePhase(event.lifecycle_phase)) return event;
+    if (isLifecyclePhase(event.lifecycle_phase)) {
+      if (isWeeklyStatus(event.weekly_status)) return event;
+      return await updateEvent(supabase, event.id, { weekly_status: "green" });
+    }
     return await updateEvent(supabase, event.id, {
       lifecycle_phase: suggestPhase(event.date, event.status),
       weekly_status: "green",
@@ -389,7 +467,8 @@ export async function seedLifecycleMilestones(
     .filter(
       (row) =>
         isPhaseMilestone(row) ||
-        (LEGACY_PHASE_SECTIONS as readonly string[]).includes(row.section)
+        (LEGACY_PHASE_SECTIONS as readonly string[]).includes(row.section) ||
+        (DEALERSHIP_CHECKLIST_SECTIONS as readonly string[]).includes(row.section)
     )
     .map((row) => row.id);
   if (staleIds.length > 0) {

@@ -60,6 +60,19 @@ export const documentTagSchema = z.enum(DOCUMENT_TAG_VALUES);
 export const mediaTagSchema = z.enum(MEDIA_TAG_VALUES);
 
 const moneyNonneg = z.number().finite().min(0).max(BUDGET_AMOUNT_MAX);
+const intakeText = z.union([z.string().trim().max(8000), z.null()]);
+
+export const expensePlanSchema = z
+  .object({
+    entertainment: z.union([moneyNonneg, z.null()]).optional(),
+    production: z.union([moneyNonneg, z.null()]).optional(),
+    marketing: z.union([moneyNonneg, z.null()]).optional(),
+    food_beverage: z.union([moneyNonneg, z.null()]).optional(),
+    staffing: z.union([moneyNonneg, z.null()]).optional(),
+    contingency: z.union([moneyNonneg, z.null()]).optional(),
+    sponsorship_offset: z.union([moneyNonneg, z.null()]).optional(),
+  })
+  .strict();
 
 export const eventCreateSchema = z
   .object({
@@ -84,6 +97,17 @@ export const eventCreateSchema = z
     event_time_end: z.union([z.string().max(80), z.null()]).optional(),
     playbook_workflow: playbookWorkflowSchema.nullable().optional(),
     playbook_marketing: playbookMarketingSchema.nullable().optional(),
+    lifecycle_phase: lifecyclePhaseSchema.optional(),
+    weekly_status: weeklyStatusSchema.optional(),
+    projected_attendance: z.number().int().min(0).max(10_000_000).optional(),
+    concept_theme: intakeText.optional(),
+    target_audience: intakeText.optional(),
+    intended_experience: intakeText.optional(),
+    primary_objectives: intakeText.optional(),
+    museum_goal_alignment: intakeText.optional(),
+    sponsorship_target: z.union([moneyNonneg, z.null()]).optional(),
+    contingency_amount: z.union([moneyNonneg, z.null()]).optional(),
+    expense_plan: expensePlanSchema.nullable().optional(),
   })
   .strict();
 
@@ -151,6 +175,14 @@ export const eventManagerPatchSchema = z
     eval_sponsorship: z.union([z.string().max(8000), z.null()]).optional(),
     eval_guest_feedback: z.union([z.string().max(8000), z.null()]).optional(),
     eval_lessons: z.union([z.string().max(8000), z.null()]).optional(),
+    concept_theme: intakeText.optional(),
+    target_audience: intakeText.optional(),
+    intended_experience: intakeText.optional(),
+    primary_objectives: intakeText.optional(),
+    museum_goal_alignment: intakeText.optional(),
+    sponsorship_target: z.union([moneyNonneg, z.null()]).optional(),
+    contingency_amount: z.union([moneyNonneg, z.null()]).optional(),
+    expense_plan: expensePlanSchema.nullable().optional(),
   })
   .strict()
   .refine((o) => Object.keys(o).length > 0, { message: "No fields to update" });

@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { EventRecap } from "@/components/events/event-recap";
+import { ConceptStrategyCard } from "@/components/events/concept-strategy-card";
 import { EventLifecyclePanel } from "@/components/events/event-lifecycle-panel";
 import { PostEventEvaluation } from "@/components/events/post-event-evaluation";
 import { resolvePhase } from "@/lib/event-lifecycle";
@@ -324,6 +325,7 @@ export function EventDetailClient({
               onChecklistInvalidate={c.onChecklistInvalidate}
               onOptimisticPatch={c.localPatch.checklistItem}
             />
+            <ConceptStrategyCard event={c.event} />
             {resolvePhase(c.event) === "evaluation" ||
             resolvePhase(c.event) === "improvement" ||
             c.event.status === "completed" ? (
@@ -372,6 +374,7 @@ export function EventDetailClient({
               {c.canManageEvents ? (
                 <NewEventPlaybookForm
                   key={c.event.updated_at ?? c.event.id}
+                  hideDealershipIntake
                   editSourceEvent={c.event}
                   eventMedia={c.media}
                   eventDocuments={c.documents}

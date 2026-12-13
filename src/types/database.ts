@@ -170,6 +170,24 @@ export interface Event {
   /** Weekly leadership signal set by the event team. */
   weekly_status?: "green" | "yellow" | "red" | null;
   projected_attendance?: number | null;
+  /** Phase 1 concept captured on the museum intake form. */
+  concept_theme?: string | null;
+  target_audience?: string | null;
+  intended_experience?: string | null;
+  primary_objectives?: string | null;
+  museum_goal_alignment?: string | null;
+  /** Phase 2 sponsorship or revenue target. */
+  sponsorship_target?: number | null;
+  contingency_amount?: number | null;
+  expense_plan?: {
+    entertainment?: number | null;
+    production?: number | null;
+    marketing?: number | null;
+    food_beverage?: number | null;
+    staffing?: number | null;
+    contingency?: number | null;
+    sponsorship_offset?: number | null;
+  } | null;
   eval_sponsorship?: string | null;
   eval_guest_feedback?: string | null;
   eval_lessons?: string | null;

@@ -403,6 +403,8 @@ export type NewEventPlaybookFormProps = {
   /** When editing, pass documents so activity line-item invoices can be viewed. */
   eventDocuments?: EventDocument[];
   orgMarketingArtFormUrl?: string | null;
+  /** Hide dealership purpose copy, activity budgets, and prep checklists. */
+  hideDealershipIntake?: boolean;
 };
 
 export function NewEventPlaybookForm({
@@ -416,6 +418,7 @@ export function NewEventPlaybookForm({
   eventMedia = [],
   eventDocuments = [],
   orgMarketingArtFormUrl = null,
+  hideDealershipIntake = false,
 }: NewEventPlaybookFormProps) {
   const isEdit = Boolean(editSourceEvent);
   const { currentOrganization } = useCurrentOrganization();
@@ -727,7 +730,9 @@ export function NewEventPlaybookForm({
       ...workflow,
       copy_prompts: {
         ...workflow.copy_prompts,
-        location: workflow.copy_prompts?.location ?? "Milwaukee H-D",
+        location:
+          workflow.copy_prompts?.location ??
+          (hideDealershipIntake ? place.trim() || null : "Milwaukee H-D"),
       },
       facebook: {
         ...workflow.facebook,
@@ -793,6 +798,7 @@ export function NewEventPlaybookForm({
 
   return (
     <form onSubmit={(e) => void handleSubmit(e)} className="space-y-8">
+      {hideDealershipIntake ? null : (
       <StaticInfoCard title="Event Purpose & Goals">
         <ul className="list-disc pl-5 space-y-1 text-harley-text">
           {NEW_EVENT_PURPOSE_LINES.map((line) => (
@@ -806,6 +812,7 @@ export function NewEventPlaybookForm({
           This block is a reminder only; goals are saved as text on the event.
         </p>
       </StaticInfoCard>
+      )}
 
       <Card padding="lg">
         <h2 className="text-sm font-semibold text-harley-text uppercase tracking-wide mb-4">
@@ -920,6 +927,7 @@ export function NewEventPlaybookForm({
         )}
       </Card>
 
+      {hideDealershipIntake ? null : (
       <Card padding="lg" className="space-y-8">
         <h2 className="text-sm font-semibold text-harley-text uppercase tracking-wide">
           Activity budgets
@@ -973,11 +981,14 @@ export function NewEventPlaybookForm({
           onPendingInvoiceChange={handlePendingInvoiceChange}
         />
       </Card>
+      )}
 
       <Card padding="lg" className="space-y-4">
         <h2 className="text-sm font-semibold text-harley-text uppercase tracking-wide">
-          Pre-Event Preparation
+          {hideDealershipIntake ? "Marketing assets" : "Pre-Event Preparation"}
         </h2>
+        {hideDealershipIntake ? null : (
+        <>
         <label className="flex items-center gap-2 text-sm text-harley-text cursor-pointer">
           <input
             type="checkbox"
@@ -1012,6 +1023,8 @@ export function NewEventPlaybookForm({
           />
           Permits / Approvals: food, music, raffles submitted
         </label>
+        </>
+        )}
 
         <div className="border-t border-border-subtle/40 pt-4 space-y-3">
           <p className="text-sm font-medium text-harley-text">Marketing assets</p>
@@ -1182,12 +1195,14 @@ export function NewEventPlaybookForm({
         <h2 className="text-sm font-semibold text-harley-text uppercase tracking-wide">
           Copy development
         </h2>
+        {hideDealershipIntake ? null : (
         <div className="rounded-lg bg-harley-black/30 p-3 text-sm text-harley-text-muted space-y-2">
           <p className="text-harley-text font-medium text-xs uppercase">
             Prompt 1
           </p>
           <p>{AI_PROMPT_1_FIXED}</p>
         </div>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           <Input
             label="Event name (prompt)"
@@ -1222,7 +1237,7 @@ export function NewEventPlaybookForm({
                 copy_prompts: { ...w.copy_prompts, location: e.target.value || null },
               }))
             }
-            placeholder="Milwaukee H-D"
+            placeholder={hideDealershipIntake ? "Museum space" : "Milwaukee H-D"}
           />
           <Input
             label="Who it&apos;s for (prompt)"
@@ -1558,6 +1573,8 @@ export function NewEventPlaybookForm({
         />
       </Card>
 
+      {hideDealershipIntake ? null : (
+      <>
       <StaticInfoCard title="Event Week Flow">
         <pre className="whitespace-pre-wrap text-xs font-sans text-harley-text/90">
           {EVENT_WEEK_FLOW_COPY}
@@ -1569,7 +1586,10 @@ export function NewEventPlaybookForm({
           {POST_EVENT_FOLLOW_UP_COPY}
         </pre>
       </StaticInfoCard>
+      </>
+      )}
 
+      {hideDealershipIntake ? null : (
       <Card padding="lg" className="space-y-3">
         <h2 className="text-sm font-semibold text-harley-text uppercase tracking-wide">
           Roles &amp; responsibilities
@@ -1602,6 +1622,9 @@ export function NewEventPlaybookForm({
         ))}
       </Card>
 
+      )}
+
+      {hideDealershipIntake ? null : (
       <StaticInfoCard title="Metrics for success">
         <ul className="list-disc pl-5 space-y-1">
           {METRICS_FOR_SUCCESS_LINES.map((line) => (
@@ -1609,7 +1632,9 @@ export function NewEventPlaybookForm({
           ))}
         </ul>
       </StaticInfoCard>
+      )}
 
+      {hideDealershipIntake ? null : (
       <Card padding="lg">
         <h2 className="text-sm font-semibold text-harley-text uppercase tracking-wide mb-4">
           Checklist — materials
@@ -1663,6 +1688,7 @@ export function NewEventPlaybookForm({
           </table>
         </div>
       </Card>
+      )}
 
       {yearMonth && (
         <Card padding="lg" className="border-border-subtle/50">

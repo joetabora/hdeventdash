@@ -77,6 +77,16 @@ export const LEGACY_PHASE_SECTIONS = [
   "review",
 ] as const;
 
+/** Dealership playbook sections inserted by create_event_with_checklist. */
+export const DEALERSHIP_CHECKLIST_SECTIONS = [
+  "Pre-Event Preparation",
+  "Checklist / Materials",
+  "Event Week Flow",
+  "Post-Event Follow-Up",
+  "Roles & Responsibilities",
+  "Metrics for Success",
+] as const;
+
 export const WEEKLY_STATUSES = [
   { id: "green", label: "Green", hint: "On schedule" },
   { id: "yellow", label: "Yellow", hint: "At risk; intervention may be needed" },
