@@ -104,7 +104,7 @@ export function buildCloneChecklistRows(
       Partial<
         Pick<
           ChecklistItem,
-          "owner_role" | "offset_days" | "is_approval" | "deadline"
+          "owner_role" | "offset_days" | "is_approval" | "is_checkpoint" | "deadline"
         >
       >
   >,
@@ -124,6 +124,7 @@ export function buildCloneChecklistRows(
     };
     if ("owner_role" in item) row.owner_role = item.owner_role ?? null;
     if ("is_approval" in item) row.is_approval = Boolean(item.is_approval);
+    if ("is_checkpoint" in item) row.is_checkpoint = Boolean(item.is_checkpoint);
     if ("offset_days" in item && typeof item.offset_days === "number") {
       row.offset_days = item.offset_days;
       row.deadline = eventDate

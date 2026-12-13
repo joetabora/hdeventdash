@@ -45,7 +45,7 @@ export function MuseumSnapshot({
     {
       label: "Final readiness",
       value: String(inReadiness),
-      hint: "Four weeks out through the final seven days",
+      hint: "Inside the six-to-two week readiness window",
       accent: "border-l-harley-warning",
       labelClass: "text-harley-warning",
     },

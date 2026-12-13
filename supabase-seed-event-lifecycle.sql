@@ -65,7 +65,7 @@ BEGIN
   IF bike IS NOT NULL THEN
     UPDATE public.events
     SET date = next_thu,
-        lifecycle_phase = 'final_week',
+        lifecycle_phase = 'execution',
         weekly_status = 'yellow',
         status = 'ready_for_execution',
         projected_attendance = COALESCE(projected_attendance, attendance, 280)
@@ -75,7 +75,7 @@ BEGIN
   IF demo IS NOT NULL THEN
     UPDATE public.events
     SET date = CURRENT_DATE + 35,
-        lifecycle_phase = 'logistics',
+        lifecycle_phase = 'readiness',
         weekly_status = 'red',
         status = 'in_progress',
         projected_attendance = COALESCE(projected_attendance, attendance, 90)
@@ -95,7 +95,7 @@ BEGIN
   IF corp IS NOT NULL THEN
     UPDATE public.events
     SET date = CURRENT_DATE + 63,
-        lifecycle_phase = 'partners',
+        lifecycle_phase = 'partnerships',
         weekly_status = 'green',
         status = 'planning',
         projected_attendance = COALESCE(projected_attendance, attendance, 80)
@@ -126,7 +126,7 @@ BEGIN
       'completed',
       'Closed public night in the Garage. Used as the post-event review example.',
       'public', 'community', 8000, 7400, 460, 400,
-      'review', 'green',
+      'evaluation', 'green',
       'Harley-Davidson Motor Company activated the stage. Renewal conversation is open for Homecoming.',
       'Guests stayed for the second set. The patio line needed a second register.',
       'Brief the floor team 30 minutes earlier. Repeat the Garage layout. Add a second point of sale on the patio.'
@@ -136,7 +136,7 @@ BEGIN
     UPDATE public.events
     SET date = CURRENT_DATE - 12,
         status = 'completed',
-        lifecycle_phase = 'review',
+        lifecycle_phase = 'evaluation',
         weekly_status = 'green',
         planned_budget = 8000,
         actual_budget = 7400,
@@ -170,82 +170,87 @@ BEGIN
       'Summer Garage Social'
     );
 
-  -- Everything before the current phase is signed off. The current phase shows the live work.
+  -- Earlier phases are signed off. The current phase shows the live work.
   UPDATE public.checklist_items
-  SET milestone_status = 'complete', is_checked = true
+  SET milestone_status = 'complete', is_checked = true,
+      signed_off_by = CASE WHEN is_approval THEN 'Events Lead' ELSE signed_off_by END
   WHERE event_id = bike
-    AND section IN ('concept', 'budget', 'alignment', 'partners', 'marketing', 'logistics', 'readiness');
+    AND section IN ('concept', 'budget', 'alignment', 'partnerships', 'readiness');
 
   UPDATE public.checklist_items
   SET milestone_status = 'in_progress', is_checked = false, assignee = 'Craig'
-  WHERE event_id = bike AND label = 'Seven-day preparation list';
+  WHERE event_id = bike AND label = 'Final operational confirmation';
 
   UPDATE public.checklist_items
-  SET milestone_status = 'not_started', is_checked = false
-  WHERE event_id = bike AND label = 'Staff briefing';
-
-  UPDATE public.checklist_items
-  SET milestone_status = 'complete', is_checked = true
+  SET milestone_status = 'complete', is_checked = true,
+      signed_off_by = CASE WHEN is_approval THEN 'Events Lead' ELSE signed_off_by END
   WHERE event_id = demo
-    AND section IN ('concept', 'budget', 'alignment', 'partners', 'marketing');
+    AND section IN ('concept', 'budget', 'alignment', 'partnerships');
 
   UPDATE public.checklist_items
   SET milestone_status = 'in_progress', is_checked = false, assignee = 'Craig'
-  WHERE event_id = demo AND label = 'Run of show drafted';
+  WHERE event_id = demo AND label = 'Vendor contracts and arrival schedules confirmed';
 
   UPDATE public.checklist_items
   SET milestone_status = 'blocked', is_checked = false,
       comment = 'Waiting on the fleet confirmation from EagleRider.'
-  WHERE event_id = demo AND label = 'Logistics confirmation';
+  WHERE event_id = demo AND label = 'Production logistics confirmed';
 
   UPDATE public.checklist_items
-  SET milestone_status = 'complete', is_checked = true
+  SET milestone_status = 'complete', is_checked = true,
+      signed_off_by = CASE WHEN is_approval THEN 'Events Lead' ELSE signed_off_by END
   WHERE event_id = fest
-    AND section IN ('concept', 'budget', 'alignment', 'partners', 'marketing', 'logistics');
+    AND (
+      section IN ('concept', 'budget', 'alignment', 'partnerships')
+      OR label = 'Production logistics confirmed'
+    );
 
   UPDATE public.checklist_items
   SET milestone_status = 'in_progress', is_checked = false
-  WHERE event_id = fest AND label = 'Departmental confirmation';
+  WHERE event_id = fest AND label = 'Formal readiness meeting completed';
 
   UPDATE public.checklist_items
   SET milestone_status = 'not_started', is_checked = false,
       comment = 'Safety walk is booked. Sign-off is still open.'
-  WHERE event_id = fest AND label = 'Safety approval';
+  WHERE event_id = fest AND label = 'Safety and compliance approval';
 
   UPDATE public.checklist_items
-  SET milestone_status = 'complete', is_checked = true
+  SET milestone_status = 'complete', is_checked = true,
+      signed_off_by = CASE WHEN is_approval THEN 'Events Lead' ELSE signed_off_by END
   WHERE event_id = corp
     AND section IN ('concept', 'budget', 'alignment');
 
   UPDATE public.checklist_items
   SET milestone_status = 'in_progress', is_checked = false
-  WHERE event_id = corp AND label = 'Partnership outreach underway';
+  WHERE event_id = corp AND label = 'Major partnerships secured';
 
   UPDATE public.checklist_items
   SET milestone_status = 'not_started', is_checked = false
-  WHERE event_id = corp AND label IN ('Vendor and sponsor shortlist', 'Contracts signed');
+  WHERE event_id = corp AND label = 'Contracts and legal approval';
 
   UPDATE public.checklist_items
-  SET milestone_status = 'complete', is_checked = true
+  SET milestone_status = 'complete', is_checked = true,
+      signed_off_by = CASE WHEN is_approval THEN 'Events Lead' ELSE signed_off_by END
   WHERE event_id = wedding
     AND section IN ('concept', 'budget');
 
   UPDATE public.checklist_items
   SET milestone_status = 'in_progress', is_checked = false
-  WHERE event_id = wedding AND label = 'Departmental alignment meeting';
+  WHERE event_id = wedding AND label = 'Cross-department planning meeting held';
 
   UPDATE public.checklist_items
   SET milestone_status = 'not_started', is_checked = false
-  WHERE event_id = wedding AND label IN ('Production plan locked', 'Major scope changes approved');
+  WHERE event_id = wedding AND label IN ('Departmental alignment', 'Major scope changes approved');
 
   UPDATE public.checklist_items
   SET milestone_status = 'complete', is_checked = true, signed_off_by = 'Events Lead'
-  WHERE event_id = summer;
+  WHERE event_id = summer
+    AND section <> 'improvement';
 
   UPDATE public.checklist_items
   SET assignee = 'Craig'
   WHERE event_id IN (bike, demo, fest)
-    AND owner_role = 'Craig/Event Team'
+    AND owner_role = 'Craig / Event Team Manager'
     AND assignee IS NULL;
 END $$;
 

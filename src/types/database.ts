@@ -230,6 +230,7 @@ export interface ChecklistItem {
   deadline?: string | null;
   offset_days?: number | null;
   is_approval?: boolean | null;
+  is_checkpoint?: boolean | null;
   signed_off_by?: string | null;
   signed_off_at?: string | null;
 }

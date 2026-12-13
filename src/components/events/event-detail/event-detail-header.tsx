@@ -15,6 +15,8 @@ import { DaysUntilEvent } from "@/components/events/days-until";
 import { DuplicateEventButton } from "@/components/events/duplicate-event-button";
 import { formatUsd } from "@/lib/format-currency";
 import { trackLabel, trackOf } from "@/lib/museum";
+import { phaseById, resolvePhase } from "@/lib/event-lifecycle";
+import { WeeklyStatusMark } from "@/components/events/weekly-status-mark";
 import { formatEngagementGoalLine } from "@/lib/playbook-marketing";
 import {
   ArrowLeft,
@@ -152,6 +154,8 @@ export function EventDetailHeader(props: EventDetailHeaderProps) {
               LIVE MODE
             </Badge>
             <StatusBadge status={event.status} />
+            <Badge variant="muted">{phaseById(resolvePhase(event)).short}</Badge>
+            <WeeklyStatusMark status={event.weekly_status} />
           </div>
           <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-harley-text leading-tight px-1">
             {event.name}
@@ -219,6 +223,8 @@ export function EventDetailHeader(props: EventDetailHeaderProps) {
                 </h1>
                 <div className="flex items-center gap-2 flex-wrap">
                   <StatusBadge status={event.status} />
+                  <Badge variant="muted">{phaseById(resolvePhase(event)).label}</Badge>
+                  <WeeklyStatusMark status={event.weekly_status} />
                   {atRisk && <Badge variant="danger">At Risk</Badge>}
                   {allPlaybookPlanningComplete &&
                     event.status !== "ready_for_execution" &&

@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { WeeklyStatusMark } from "@/components/events/weekly-status-mark";
 import {
+  LIFECYCLE_MILESTONES,
   LIFECYCLE_PHASES,
   MILESTONE_STATUSES,
   OWNER_ROLES,
@@ -38,6 +39,7 @@ export function EventLifecyclePanel({
   onChecklistInvalidate,
   onOptimisticPatch,
   compact = false,
+  focusPhase,
 }: {
   event: Event;
   checklist: ChecklistItem[];
@@ -47,17 +49,31 @@ export function EventLifecyclePanel({
   onOptimisticPatch?: (itemId: string, updates: Partial<ChecklistItem>) => void;
   /** Event-day live mode keeps the signal and hides the full matrix. */
   compact?: boolean;
+  /** Limit the matrix to one playbook phase. */
+  focusPhase?: LifecyclePhaseId;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const phase = resolvePhase(event);
   const phaseMeta = phaseById(phase);
   const weekly = resolveWeeklyStatus(event);
   const rollup = summarizeMilestones(checklist, event);
+  const checkpointLabels = new Set(
+    LIFECYCLE_MILESTONES.filter((item) => item.checkpoint).map((item) => item.label)
+  );
   const phased = checklist.some(isPhaseMilestone);
   const rows = checklist
     .filter(isPhaseMilestone)
     .slice()
     .sort((a, b) => a.sort_order - b.sort_order);
+  const checkpoints = rows.filter(
+    (item) => item.is_checkpoint || checkpointLabels.has(item.label)
+  );
+  const openGates = rows.filter(
+    (item) => item.is_approval && milestoneStatusOf(item) !== "complete"
+  );
+  const matrixRows = focusPhase
+    ? rows.filter((item) => item.section === focusPhase)
+    : rows;
 
   async function saveEvent(patch: Record<string, unknown>, key: string) {
     setBusy(key);
@@ -200,13 +216,52 @@ export function EventLifecyclePanel({
       </div>
       ) : null}
 
-      {rollup.openApprovals > 0 ? (
-        <p className="mt-4 rounded-lg border border-harley-warning/30 bg-harley-warning/10 px-3 py-2 text-sm text-harley-text">
-          {rollup.openApprovals} approval
-          {rollup.openApprovals === 1 ? "" : "s"} still open in this phase or earlier.
-          The event cannot advance until those gates are signed off.
-        </p>
+      {checkpoints.length > 0 ? (
+        <div className="mt-5">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-harley-text-muted">
+            Master checkpoints
+          </p>
+          <ol className="mt-2 flex gap-2 overflow-x-auto pb-1">
+            {checkpoints.map((item) => {
+              const done = milestoneStatusOf(item) === "complete";
+              return (
+                <li
+                  key={item.id}
+                  className={cn(
+                    "shrink-0 rounded-lg border px-3 py-2 text-xs",
+                    done
+                      ? "border-harley-success/30 bg-harley-success/10 text-harley-text"
+                      : "border-border-subtle text-harley-text-muted"
+                  )}
+                >
+                  <span className="block font-semibold text-harley-text">{item.label}</span>
+                  <span className="mt-0.5 block">
+                    {done ? "Signed" : milestoneStatusOf(item).replace(/_/g, " ")}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       ) : null}
+
+      <div className="mt-4 rounded-lg border border-border-subtle bg-surface-base/40 px-3 py-3">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-harley-text-muted">
+          Open approval gates
+        </p>
+        {openGates.length === 0 ? (
+          <p className="mt-1 text-sm text-harley-text">All approval gates are signed off.</p>
+        ) : (
+          <ul className="mt-2 space-y-1 text-sm text-harley-text">
+            {openGates.map((item) => (
+              <li key={item.id}>
+                {item.label}
+                <span className="text-harley-text-muted"> · {milestoneOwner(item)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       {!compact && !phased ? (
         <div className="mt-5 rounded-xl border border-dashed border-border-subtle px-4 py-6 text-center">
@@ -222,10 +277,10 @@ export function EventLifecyclePanel({
             </Button>
           ) : null}
         </div>
-      ) : !compact ? (
+      ) : !compact || focusPhase ? (
         <MilestoneMatrix
           event={event}
-          rows={rows}
+          rows={matrixRows}
           canManage={canManage}
           onChecklistInvalidate={onChecklistInvalidate}
           onOptimisticPatch={onOptimisticPatch}

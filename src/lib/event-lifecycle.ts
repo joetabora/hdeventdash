@@ -1,66 +1,54 @@
 import { addDays, differenceInDays, format, parseISO } from "date-fns";
 
-/** Master timeline phases from the museum Events Lead playbook. */
+/** Eight phases from the Harley-Davidson Museum Event Management Playbook. */
 export const LIFECYCLE_PHASES = [
   {
     id: "concept",
-    label: "Concept & Initial Approval",
+    label: "Concept & Strategy",
     short: "Concept",
     window: "16–14 weeks out",
   },
   {
     id: "budget",
-    label: "Budget & Resource Planning",
+    label: "Budget & Feasibility",
     short: "Budget",
-    window: "14–12 weeks",
+    window: "14–12 weeks out",
   },
   {
     id: "alignment",
-    label: "Departmental Alignment & Production Planning",
+    label: "Planning & Departmental Alignment",
     short: "Alignment",
-    window: "12–10 weeks",
+    window: "12–10 weeks out",
   },
   {
-    id: "partners",
-    label: "Vendor, Sponsor & Partnership Development",
-    short: "Partners",
-    window: "10–8 weeks",
-  },
-  {
-    id: "marketing",
-    label: "Marketing & Promotional Launch",
-    short: "Marketing",
-    window: "8–6 weeks",
-  },
-  {
-    id: "logistics",
-    label: "Production & Logistics Confirmation",
-    short: "Logistics",
-    window: "6–4 weeks",
+    id: "partnerships",
+    label: "Partnerships & Marketing",
+    short: "Partnerships",
+    window: "10–6 weeks out",
   },
   {
     id: "readiness",
-    label: "Final Readiness & Departmental Confirmation",
+    label: "Pre-Event Readiness",
     short: "Readiness",
-    window: "4–2 weeks",
-  },
-  {
-    id: "final_week",
-    label: "Final Event Preparation",
-    short: "Final week",
-    window: "Final 7 days",
+    window: "6–2 weeks out",
   },
   {
     id: "execution",
     label: "Event Execution",
-    short: "Event day",
-    window: "Event day",
+    short: "Execution",
+    window: "Final 7 days + event day",
   },
   {
-    id: "review",
-    label: "Post-Event Review & Performance Analysis",
-    short: "Review",
+    id: "evaluation",
+    label: "Post-Event Evaluation",
+    short: "Evaluation",
     window: "1–2 weeks after",
+  },
+  {
+    id: "improvement",
+    label: "Data Analysis & Continuous Improvement",
+    short: "Improvement",
+    window: "After evaluation",
   },
 ] as const;
 
@@ -75,20 +63,24 @@ export const PLANNING_PHASES: readonly LifecyclePhaseId[] = [
   "concept",
   "budget",
   "alignment",
+  "partnerships",
+];
+
+export const FINAL_READINESS_PHASES: readonly LifecyclePhaseId[] = ["readiness"];
+
+/** Previous 10-phase ids, remapped when an event is reseeded. */
+export const LEGACY_PHASE_SECTIONS = [
   "partners",
   "marketing",
   "logistics",
-];
-
-export const FINAL_READINESS_PHASES: readonly LifecyclePhaseId[] = [
-  "readiness",
   "final_week",
-];
+  "review",
+] as const;
 
 export const WEEKLY_STATUSES = [
-  { id: "green", label: "Green", hint: "On track" },
-  { id: "yellow", label: "Yellow", hint: "Watch closely" },
-  { id: "red", label: "Red", hint: "Needs a decision" },
+  { id: "green", label: "Green", hint: "On schedule" },
+  { id: "yellow", label: "Yellow", hint: "At risk; intervention may be needed" },
+  { id: "red", label: "Red", hint: "Behind or needs a leadership decision" },
 ] as const;
 
 export type WeeklyStatus = (typeof WEEKLY_STATUSES)[number]["id"];
@@ -104,11 +96,14 @@ export type MilestoneStatus = (typeof MILESTONE_STATUSES)[number]["id"];
 
 export const OWNER_ROLES = [
   "Events Lead",
-  "Craig/Event Team",
+  "Craig / Event Team Manager",
   "Marketing",
   "Operations",
-  "Guest Experience",
-  "1903 Sales",
+  "Facilities",
+  "Security",
+  "Finance",
+  "Department lead",
+  "External partner",
 ] as const;
 
 export type OwnerRole = (typeof OWNER_ROLES)[number];
@@ -120,37 +115,67 @@ export type MilestoneTemplate = {
   /** Days before the event date. Negative means after the event. */
   offsetDays: number;
   approval?: boolean;
+  /** Master timeline checkpoint shown on every event. */
+  checkpoint?: boolean;
 };
 
 /**
- * Deliverables and approval gates, in timeline order.
- * Keep labels in sync with supabase-seed-event-lifecycle.sql.
+ * Playbook deliverables, approval gates, and the ten master checkpoints.
+ * Keep labels in sync with supabase-migration-event-lifecycle.sql.
  */
 export const LIFECYCLE_MILESTONES: readonly MilestoneTemplate[] = [
-  { phase: "concept", label: "Concept brief drafted", ownerRole: "Events Lead", offsetDays: 112 },
-  { phase: "concept", label: "Concept approval", ownerRole: "Events Lead", offsetDays: 105, approval: true },
-  { phase: "budget", label: "Resource plan and draft budget", ownerRole: "Events Lead", offsetDays: 98 },
-  { phase: "budget", label: "Budget approval", ownerRole: "Events Lead", offsetDays: 91, approval: true },
-  { phase: "alignment", label: "Departmental alignment meeting", ownerRole: "Operations", offsetDays: 84 },
-  { phase: "alignment", label: "Production plan locked", ownerRole: "Craig/Event Team", offsetDays: 77 },
+  { phase: "concept", label: "Target audience and intended experience defined", ownerRole: "Events Lead", offsetDays: 108 },
+  { phase: "concept", label: "Primary objectives established", ownerRole: "Events Lead", offsetDays: 105 },
+  { phase: "concept", label: "Alignment with Museum goals confirmed", ownerRole: "Events Lead", offsetDays: 102 },
+  { phase: "concept", label: "Feasibility and resource check completed", ownerRole: "Events Lead", offsetDays: 100 },
+  { phase: "concept", label: "Concept approval", ownerRole: "Events Lead", offsetDays: 98, approval: true, checkpoint: true },
+  { phase: "budget", label: "Preliminary budget created", ownerRole: "Events Lead", offsetDays: 94 },
+  { phase: "budget", label: "Expense categories and allocations set", ownerRole: "Finance", offsetDays: 91 },
+  { phase: "budget", label: "Revenue and sponsorship opportunities identified", ownerRole: "Events Lead", offsetDays: 88 },
+  { phase: "budget", label: "Contingency allowance established", ownerRole: "Finance", offsetDays: 86 },
+  { phase: "budget", label: "Budget approval", ownerRole: "Finance", offsetDays: 84, approval: true, checkpoint: true },
+  { phase: "alignment", label: "Cross-department planning meeting held", ownerRole: "Events Lead", offsetDays: 80 },
+  { phase: "alignment", label: "Participating departments and stakeholders identified", ownerRole: "Events Lead", offsetDays: 77 },
+  { phase: "alignment", label: "Task ownership and deadlines assigned", ownerRole: "Craig / Event Team Manager", offsetDays: 75 },
+  { phase: "alignment", label: "Master timeline created", ownerRole: "Craig / Event Team Manager", offsetDays: 73 },
+  { phase: "alignment", label: "Preliminary layout and logistics defined", ownerRole: "Operations", offsetDays: 72 },
+  { phase: "alignment", label: "Permits, safety, and compliance needs identified", ownerRole: "Security", offsetDays: 71 },
   { phase: "alignment", label: "Major scope changes approved", ownerRole: "Events Lead", offsetDays: 70, approval: true },
-  { phase: "partners", label: "Vendor and sponsor shortlist", ownerRole: "Operations", offsetDays: 70 },
-  { phase: "partners", label: "Partnership outreach underway", ownerRole: "Events Lead", offsetDays: 63 },
-  { phase: "partners", label: "Contracts signed", ownerRole: "Events Lead", offsetDays: 56, approval: true },
-  { phase: "marketing", label: "Brand and creative approval", ownerRole: "Marketing", offsetDays: 56, approval: true },
-  { phase: "marketing", label: "Promotional launch", ownerRole: "Marketing", offsetDays: 42 },
-  { phase: "logistics", label: "Run of show drafted", ownerRole: "Craig/Event Team", offsetDays: 42 },
-  { phase: "logistics", label: "Logistics confirmation", ownerRole: "Operations", offsetDays: 28 },
-  { phase: "readiness", label: "Departmental confirmation", ownerRole: "Operations", offsetDays: 28 },
-  { phase: "readiness", label: "Safety approval", ownerRole: "Operations", offsetDays: 21, approval: true },
-  { phase: "readiness", label: "Final readiness check", ownerRole: "Craig/Event Team", offsetDays: 14 },
-  { phase: "final_week", label: "Seven-day preparation list", ownerRole: "Craig/Event Team", offsetDays: 7 },
-  { phase: "final_week", label: "Staff briefing", ownerRole: "Craig/Event Team", offsetDays: 1 },
-  { phase: "execution", label: "Event day execution", ownerRole: "Craig/Event Team", offsetDays: 0 },
-  { phase: "review", label: "Attendance and budget actuals", ownerRole: "Events Lead", offsetDays: -3 },
-  { phase: "review", label: "Sponsorship and guest feedback", ownerRole: "Events Lead", offsetDays: -7 },
-  { phase: "review", label: "Lessons and recommendations", ownerRole: "Events Lead", offsetDays: -14 },
+  { phase: "alignment", label: "Departmental alignment", ownerRole: "Events Lead", offsetDays: 70, checkpoint: true },
+  { phase: "partnerships", label: "Critical vendors and entertainment confirmed", ownerRole: "Craig / Event Team Manager", offsetDays: 66 },
+  { phase: "partnerships", label: "Sponsor agreements and activation deliverables locked", ownerRole: "Events Lead", offsetDays: 60 },
+  { phase: "partnerships", label: "Contracts and legal approval", ownerRole: "Events Lead", offsetDays: 58, approval: true },
+  { phase: "partnerships", label: "Major partnerships secured", ownerRole: "Events Lead", offsetDays: 56, checkpoint: true },
+  { phase: "partnerships", label: "Marketing plan, messaging, and creative assets finalized", ownerRole: "Marketing", offsetDays: 48 },
+  { phase: "partnerships", label: "Brand and creative approval", ownerRole: "Marketing", offsetDays: 46, approval: true },
+  { phase: "partnerships", label: "Marketing launch", ownerRole: "Marketing", offsetDays: 42, checkpoint: true },
+  { phase: "readiness", label: "Vendor contracts and arrival schedules confirmed", ownerRole: "Craig / Event Team Manager", offsetDays: 38 },
+  { phase: "readiness", label: "Site layout, equipment, staffing, parking, and security finalized", ownerRole: "Facilities", offsetDays: 32 },
+  { phase: "readiness", label: "Sponsor deliverables verified", ownerRole: "Events Lead", offsetDays: 30 },
+  { phase: "readiness", label: "Production logistics confirmed", ownerRole: "Operations", offsetDays: 28, checkpoint: true },
+  { phase: "readiness", label: "Safety and compliance approval", ownerRole: "Security", offsetDays: 21, approval: true },
+  { phase: "readiness", label: "Formal readiness meeting completed", ownerRole: "Craig / Event Team Manager", offsetDays: 16 },
+  { phase: "readiness", label: "Contingency and emergency plans reviewed", ownerRole: "Operations", offsetDays: 15 },
+  { phase: "readiness", label: "Final readiness review", ownerRole: "Events Lead", offsetDays: 14, checkpoint: true },
+  { phase: "execution", label: "Final operational confirmation", ownerRole: "Craig / Event Team Manager", offsetDays: 7, checkpoint: true },
+  { phase: "execution", label: "Final team briefing completed", ownerRole: "Craig / Event Team Manager", offsetDays: 6 },
+  { phase: "execution", label: "Setup, vendor arrival, and operational readiness confirmed", ownerRole: "Craig / Event Team Manager", offsetDays: 1 },
+  { phase: "execution", label: "Event execution", ownerRole: "Events Lead", offsetDays: 0, checkpoint: true },
+  { phase: "execution", label: "Breakdown and site restoration completed", ownerRole: "Facilities", offsetDays: -1 },
+  { phase: "evaluation", label: "Attendance vs projection recorded", ownerRole: "Events Lead", offsetDays: -3 },
+  { phase: "evaluation", label: "Actual vs approved budget reconciled", ownerRole: "Finance", offsetDays: -5 },
+  { phase: "evaluation", label: "Sponsorship performance reviewed", ownerRole: "Events Lead", offsetDays: -7 },
+  { phase: "evaluation", label: "Guest feedback and engagement summarized", ownerRole: "Marketing", offsetDays: -9 },
+  { phase: "evaluation", label: "Vendor, partner, and departmental performance assessed", ownerRole: "Craig / Event Team Manager", offsetDays: -11 },
+  { phase: "evaluation", label: "Lessons learned and recommendations documented", ownerRole: "Events Lead", offsetDays: -13 },
+  { phase: "evaluation", label: "Post-event evaluation", ownerRole: "Events Lead", offsetDays: -14, checkpoint: true },
+  { phase: "improvement", label: "Cost per attendee, revenue, and sponsorship contribution calculated", ownerRole: "Events Lead", offsetDays: -16 },
+  { phase: "improvement", label: "Trends across events reviewed", ownerRole: "Events Lead", offsetDays: -18 },
+  { phase: "improvement", label: "Recommendations for repeat, expand, modify, or retire", ownerRole: "Events Lead", offsetDays: -20 },
+  { phase: "improvement", label: "Performance report and future recommendations recorded", ownerRole: "Events Lead", offsetDays: -21 },
 ];
+
+export const CANONICAL_CHECKPOINT_LABEL = "Target audience and intended experience defined";
 
 const PHASE_INDEX = new Map(LIFECYCLE_PHASES.map((phase, index) => [phase.id, index]));
 
@@ -204,19 +229,17 @@ export function suggestPhase(
   status?: string | null,
   now = new Date()
 ): LifecyclePhaseId {
-  if (status === "completed") return "review";
   if (status === "live_event") return "execution";
   const days = daysUntilEvent(date, now);
-  if (Number.isNaN(days) || days < 0) return "review";
-  if (days === 0) return "execution";
-  if (days <= 7) return "final_week";
+  if (status === "completed" || Number.isNaN(days) || days < 0) {
+    return days < -14 ? "improvement" : "evaluation";
+  }
+  if (days <= 7) return "execution";
   const weeks = days / 7;
   if (weeks >= 14) return "concept";
   if (weeks >= 12) return "budget";
   if (weeks >= 10) return "alignment";
-  if (weeks >= 8) return "partners";
-  if (weeks >= 6) return "marketing";
-  if (weeks >= 4) return "logistics";
+  if (weeks >= 6) return "partnerships";
   return "readiness";
 }
 
@@ -409,6 +432,7 @@ export type MilestoneInsert = {
   offset_days: number;
   deadline: string;
   is_approval: boolean;
+  is_checkpoint: boolean;
   milestone_status: MilestoneStatus;
 };
 
@@ -428,6 +452,7 @@ export function buildMilestoneInserts(
     offset_days: item.offsetDays,
     deadline: deadlineOn(eventDate, item.offsetDays),
     is_approval: Boolean(item.approval),
+    is_checkpoint: Boolean(item.checkpoint),
     milestone_status: "not_started",
   }));
 }

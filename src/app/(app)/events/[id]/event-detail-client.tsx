@@ -17,7 +17,6 @@ import { EventPlanningNotesPanel } from "@/components/events/event-detail/event-
 import { EventPlaybookPrintDocument } from "@/components/events/event-detail/event-playbook-print-document";
 import { EventReportDocument } from "@/components/events/event-report/event-report-document";
 import { EventPlaybookReadOnlyView } from "@/components/events/event-detail/event-playbook-read-only-view";
-import { EventDetailChecklist } from "@/components/events/event-detail/event-detail-checklist";
 import { EventDetailMedia } from "@/components/events/event-detail/event-detail-media";
 import { EventDetailVendors } from "@/components/events/event-detail/event-detail-vendors";
 import { EventMarketingPublishingSection } from "@/components/events/event-detail/event-marketing-publishing-section";
@@ -57,7 +56,6 @@ import { Button } from "@/components/ui/button";
 import {
   BarChart3,
   DollarSign,
-  Info,
   Plus,
   Printer,
   Sparkles,
@@ -65,11 +63,7 @@ import {
   Ticket,
   X,
 } from "lucide-react";
-import {
-  PLAYBOOK_AFTER_SECTIONS,
-  PLAYBOOK_WEEK_SECTIONS,
-  type PlaybookPhaseId,
-} from "@/lib/playbook-phases";
+import { type PlaybookPhaseId } from "@/lib/playbook-phases";
 
 export type EventDetailClientProps = {
   eventId: string;
@@ -258,6 +252,7 @@ export function EventDetailClient({
             onChecklistInvalidate={c.onChecklistInvalidate}
             onOptimisticPatch={c.localPatch.checklistItem}
             compact
+            focusPhase="execution"
           />
           <EventDetailHeader
             mode="live"
@@ -265,17 +260,6 @@ export function EventDetailClient({
             canManageEvents={c.canManageEvents}
             onExitLiveMode={c.handleToggleLiveMode}
             onMarkLiveEvent={() => c.handleStatusChange("live_event")}
-          />
-          <EventDetailChecklist
-            mode="live"
-            eventId={c.event.id}
-            checklist={c.checklist}
-            canManageEvents={c.canManageEvents}
-            onChecklistInvalidate={c.onChecklistInvalidate}
-            onOptimisticPatch={c.localPatch.checklistItem}
-            onBudgetContextInvalidate={c.onBudgetContextInvalidate}
-            atRisk={c.atRisk}
-            allChecklistComplete={c.allChecklistComplete}
           />
         </div>
         <EventMobileActionBar
@@ -340,7 +324,9 @@ export function EventDetailClient({
               onChecklistInvalidate={c.onChecklistInvalidate}
               onOptimisticPatch={c.localPatch.checklistItem}
             />
-            {resolvePhase(c.event) === "review" || c.event.status === "completed" ? (
+            {resolvePhase(c.event) === "evaluation" ||
+            resolvePhase(c.event) === "improvement" ||
+            c.event.status === "completed" ? (
               <PostEventEvaluation
                 key={`${c.event.id}:${c.event.updated_at ?? ""}`}
                 event={c.event}
@@ -481,47 +467,15 @@ export function EventDetailClient({
           </div>
 
           <div className={phaseContentClass(playbookPhase, "week")}>
-            <CollapsibleSection
-              icon={<Info className="w-4.5 h-4.5" />}
-              title="Week & day-of"
-              defaultOpen={true}
-            >
-              <EventDetailChecklist
-                mode="standard"
-                eventId={c.event.id}
-                checklist={c.checklist}
-                canManageEvents={c.canManageEvents}
-                onChecklistInvalidate={c.onChecklistInvalidate}
-                onOptimisticPatch={c.localPatch.checklistItem}
-                onBudgetContextInvalidate={c.onBudgetContextInvalidate}
-                sectionsFilter={PLAYBOOK_WEEK_SECTIONS}
-                embedded
-              />
-            </CollapsibleSection>
+            <p className="text-sm leading-relaxed text-harley-text-muted">
+              Event week and event day live in the execution phase of the timeline above. Final operational confirmation, the team briefing, and event-day execution are the milestones for this window.
+            </p>
           </div>
 
           <div className={phaseContentClass(playbookPhase, "after")}>
-            <CollapsibleSection
-              icon={<Info className="w-4.5 h-4.5" />}
-              title="After"
-              defaultOpen={true}
-            >
-              <p className="text-xs text-harley-text-muted mb-3 leading-relaxed">
-                Post-event follow-up, roles, and success metrics. Cross-check
-                numbers in ROI when you close the loop.
-              </p>
-              <EventDetailChecklist
-                mode="standard"
-                eventId={c.event.id}
-                checklist={c.checklist}
-                canManageEvents={c.canManageEvents}
-                onChecklistInvalidate={c.onChecklistInvalidate}
-                onOptimisticPatch={c.localPatch.checklistItem}
-                onBudgetContextInvalidate={c.onBudgetContextInvalidate}
-                sectionsFilter={PLAYBOOK_AFTER_SECTIONS}
-                embedded
-              />
-            </CollapsibleSection>
+            <p className="text-sm leading-relaxed text-harley-text-muted">
+              Post-event work is the evaluation phase, then the improvement phase. Attendance, budget, sponsorship, guest feedback, and lessons are recorded there.
+            </p>
           </div>
 
           <div className={phaseContentClass(playbookPhase, "supporting")}>

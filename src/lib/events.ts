@@ -14,8 +14,10 @@ import {
 } from "@/types/database";
 import {
   buildMilestoneInserts,
+  CANONICAL_CHECKPOINT_LABEL,
   isLifecyclePhase,
   isPhaseMilestone,
+  LEGACY_PHASE_SECTIONS,
   phaseAdvanceBlock,
   resolvePhase,
   suggestPhase,
@@ -378,10 +380,25 @@ export async function seedLifecycleMilestones(
 ): Promise<boolean> {
   const { data, error } = await supabase
     .from("checklist_items")
-    .select("section")
+    .select("id, section, label")
     .eq("event_id", eventId);
   if (error) throw error;
-  if ((data ?? []).some((row) => isPhaseMilestone(row))) return false;
+  const rows = data ?? [];
+  if (rows.some((row) => row.label === CANONICAL_CHECKPOINT_LABEL)) return false;
+  const staleIds = rows
+    .filter(
+      (row) =>
+        isPhaseMilestone(row) ||
+        (LEGACY_PHASE_SECTIONS as readonly string[]).includes(row.section)
+    )
+    .map((row) => row.id);
+  if (staleIds.length > 0) {
+    const { error: deleteError } = await supabase
+      .from("checklist_items")
+      .delete()
+      .in("id", staleIds);
+    if (deleteError) throw deleteError;
+  }
   const { error: insertError } = await supabase
     .from("checklist_items")
     .insert(buildMilestoneInserts(eventId, eventDate));
