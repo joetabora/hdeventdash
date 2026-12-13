@@ -16,7 +16,7 @@ function safeZipEntryName(name: string): string {
 }
 
 function uniqueZipEntryName(name: string, used: Set<string>): string {
-  let base = safeZipEntryName(name);
+  const base = safeZipEntryName(name);
   let candidate = base;
   let n = 2;
   while (used.has(candidate.toLowerCase())) {
