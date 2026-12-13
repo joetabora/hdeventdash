@@ -68,6 +68,7 @@ export function buildCloneEventInsert(
     user_id: opts.userId,
     organization_id: source.organization_id,
     event_type: source.event_type ?? null,
+    event_track: source.event_track ?? "public",
     planned_budget: source.planned_budget ?? null,
     event_goals: source.event_goals ?? null,
     core_activities: source.core_activities ?? null,

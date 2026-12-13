@@ -27,24 +27,24 @@
 
 @theme inline {
   /* Accent — orange for buttons, progress, and key highlights only */
-  --color-harley-orange: #ff6600;
-  --color-harley-orange-light: #ff8533;
-  --color-harley-orange-dark: #e65c00;
+  --color-harley-orange: #ff5a1f;
+  --color-harley-orange-light: #ff8a4c;
+  --color-harley-orange-dark: #d44812;
 
-  /* Surfaces — warm neutral dark, tuned for dense operational views */
-  --color-harley-black: #0b0b0c;
-  --color-harley-dark: #171716;
-  --color-harley-gray: #2b2926;
-  --color-harley-gray-light: #20201f;
-  --color-harley-gray-lighter: #403c36;
+  /* Surfaces — deeper charcoal with a warm steel cast */
+  --color-harley-black: #070708;
+  --color-harley-dark: #101114;
+  --color-harley-gray: #2a2c31;
+  --color-harley-gray-light: #16181c;
+  --color-harley-gray-lighter: #3d4048;
 
-  --color-harley-text: #f0eee9;
-  --color-harley-text-muted: #a49d92;
+  --color-harley-text: #f6f1e8;
+  --color-harley-text-muted: #b7b0a4;
 
   /* Semantic aliases — layered surfaces & borders */
-  --color-surface-base: #0b0b0c;
-  --color-surface-raised: #141312;
-  --color-surface-overlay: #1a1917;
+  --color-surface-base: #070708;
+  --color-surface-raised: #12141a;
+  --color-surface-overlay: #1a1d24;
   --color-border-subtle: rgb(53 51 46 / 0.45);
   --color-border-strong: rgb(103 94 82 / 0.55);
 
@@ -55,7 +55,7 @@
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --font-display: var(--font-dm-sans);
+  --font-display: var(--font-oswald), var(--font-dm-sans);
 
   /* Radius scale */
   --radius-sm: 0.375rem;
@@ -94,16 +94,16 @@ html {
 
 body {
   background:
-    radial-gradient(ellipse 90% 50% at 50% -20%, rgb(255 102 0 / 0.08), transparent),
-    radial-gradient(ellipse 60% 40% at 100% 0%, rgb(255 102 0 / 0.04), transparent),
+    radial-gradient(ellipse 80% 42% at 12% -10%, rgb(255 90 31 / 0.16), transparent 55%),
+    radial-gradient(ellipse 50% 30% at 100% 0%, rgb(255 90 31 / 0.06), transparent),
     repeating-linear-gradient(
       90deg,
       transparent,
-      transparent 60px,
-      rgb(255 255 255 / 0.012) 60px,
-      rgb(255 255 255 / 0.012) 61px
+      transparent 72px,
+      rgb(255 255 255 / 0.018) 72px,
+      rgb(255 255 255 / 0.018) 73px
     ),
-    linear-gradient(180deg, rgb(21 19 17) 0%, var(--color-surface-base) 18rem),
+    linear-gradient(180deg, #12141a 0%, var(--color-surface-base) 22rem),
     var(--color-surface-base);
   color: var(--color-harley-text);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;

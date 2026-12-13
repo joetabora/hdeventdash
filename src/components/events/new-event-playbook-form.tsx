@@ -31,7 +31,9 @@ import type {
   EventType,
   MonthlyBudget,
 } from "@/types/database";
-import { EVENT_TYPES } from "@/types/database";
+import { EVENT_TRACKS, EVENT_TYPES } from "@/types/database";
+import type { EventTrack } from "@/types/database";
+import { MUSEUM_SPACES } from "@/lib/museum";
 import {
   defaultPlaybookMarketing,
   effectiveArtRequestFormUrl,
@@ -118,6 +120,7 @@ function playbookFormStateFromEvent(
       event.core_activities?.trim() || event.description?.trim() || "",
     owner: event.owner ?? "",
     eventType: (event.event_type ?? "") as EventType | "",
+    eventTrack: (event.event_track === "private" ? "private" : "public") as EventTrack,
     plannedBudget:
       event.planned_budget != null &&
       Number.isFinite(Number(event.planned_budget))
@@ -434,6 +437,9 @@ export function NewEventPlaybookForm({
   const [owner, setOwner] = useState(() => boot?.owner ?? "");
   const [eventType, setEventType] = useState<EventType | "">(
     () => boot?.eventType ?? ""
+  );
+  const [eventTrack, setEventTrack] = useState<EventTrack>(
+    () => boot?.eventTrack ?? "public"
   );
   const [plannedBudget, setPlannedBudget] = useState(
     () => boot?.plannedBudget ?? ""
@@ -753,6 +759,7 @@ export function NewEventPlaybookForm({
           : ("planning" as EventStatus),
       description: coreActivities.trim().slice(0, 20000),
       event_type: eventType === "" ? null : eventType,
+      event_track: eventTrack,
       planned_budget: numOrNull(plannedBudget),
       actual_budget: isEdit
         ? editSourceEvent?.actual_budget != null
@@ -806,12 +813,18 @@ export function NewEventPlaybookForm({
         </h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
-            label="Place *"
+            label="Venue / space *"
             value={place}
             onChange={(e) => setPlace(e.target.value)}
             required
-            placeholder="e.g. Milwaukee H-D"
+            placeholder="Garage, Rumble, 1903 Bridge / Patio"
+            list="museum-spaces"
           />
+          <datalist id="museum-spaces">
+            {MUSEUM_SPACES.map((space) => (
+              <option key={space.key} value={space.label} />
+            ))}
+          </datalist>
           <Input
             label="Event title *"
             value={title}
@@ -854,6 +867,22 @@ export function NewEventPlaybookForm({
             value={owner}
             onChange={(e) => setOwner(e.target.value)}
           />
+          <div>
+            <label className="block text-sm text-harley-text-muted mb-1.5">
+              Programming track
+            </label>
+            <select
+              value={eventTrack}
+              onChange={(e) => setEventTrack(e.target.value as EventTrack)}
+              className="w-full px-4 py-2.5 rounded-lg bg-harley-gray-light/40 border border-harley-gray-lighter/50 text-harley-text"
+            >
+              {EVENT_TRACKS.map((track) => (
+                <option key={track.value} value={track.value}>
+                  {track.label}
+                </option>
+              ))}
+            </select>
+          </div>
           <div>
             <label className="block text-sm text-harley-text-muted mb-1.5">
               Event type

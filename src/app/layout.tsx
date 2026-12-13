@@ -1,7 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Sans, Geist, Geist_Mono } from "next/font/google";
+import { DM_Sans, Geist, Geist_Mono, Oswald } from "next/font/google";
 import { Toaster } from "sonner";
 import "./globals.css";
+
+const oswald = Oswald({
+  variable: "--font-oswald",
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+});
 
 const dmSans = DM_Sans({
   variable: "--font-dm-sans",
@@ -20,8 +26,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Harley Event Dashboard",
-  description: "Event management dashboard for Harley-Davidson Milwaukee",
+  title: "1903 Events OS",
+  description: "Harley-Davidson Museum event strategy for public programming and private 1903 events",
 };
 
 export const viewport: Viewport = {
@@ -39,7 +45,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${dmSans.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${dmSans.variable} ${oswald.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         {children}

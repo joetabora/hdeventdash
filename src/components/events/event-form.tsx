@@ -7,8 +7,11 @@ import {
   EventType,
   MonthlyBudget,
   EVENT_STATUSES,
+  EVENT_TRACKS,
   EVENT_TYPES,
+  type EventTrack,
 } from "@/types/database";
+import { MUSEUM_SPACES } from "@/lib/museum";
 import type { EventBudgetPeer } from "@/lib/budgets";
 import { FormActions } from "@/components/forms/form-actions";
 import { FormErrorAlert } from "@/components/forms/form-error-alert";
@@ -110,6 +113,9 @@ export function EventForm({
   const [rsvpLink, setRsvpLink] = useState(event?.rsvp_link || "");
   const [eventType, setEventType] = useState<EventType | "">(
     (event?.event_type as EventType | undefined) ?? ""
+  );
+  const [eventTrack, setEventTrack] = useState<EventTrack>(
+    event?.event_track === "private" ? "private" : "public"
   );
   const [plannedBudget, setPlannedBudget] = useState(
     event?.planned_budget != null ? String(event.planned_budget) : ""
@@ -287,6 +293,7 @@ export function EventForm({
         description: description.trim(),
         onedrive_link: onedriveLink.trim() || "",
         event_type: eventType === "" ? null : eventType,
+        event_track: eventTrack,
         planned_budget: canEditBudget
           ? numOrNull(plannedBudget)
           : (event?.planned_budget ?? null),
@@ -338,11 +345,17 @@ export function EventForm({
           required
         />
         <Input
-          label="Location"
+          label="Venue / space"
           value={location}
           onChange={(e) => setLocation(e.target.value)}
-          placeholder="e.g. Milwaukee, WI"
+          placeholder="Garage, Rumble, 1903 Bridge / Patio"
+          list="museum-spaces"
         />
+        <datalist id="museum-spaces">
+          {MUSEUM_SPACES.map((space) => (
+            <option key={space.key} value={space.label} />
+          ))}
+        </datalist>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -359,6 +372,16 @@ export function EventForm({
           options={EVENT_STATUSES}
         />
       </div>
+
+      <Select
+        label="Programming track"
+        value={eventTrack}
+        onChange={(e) => setEventTrack(e.target.value as EventTrack)}
+        options={EVENT_TRACKS.map((track) => ({
+          value: track.value,
+          label: track.label,
+        }))}
+      />
 
       <Select
         label="Event type (for analytics)"

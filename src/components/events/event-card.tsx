@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Event } from "@/types/database";
+import { trackLabel, trackOf } from "@/lib/museum";
 import { StatusBadge, Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { CalendarDays, MapPin, User, AlertTriangle } from "lucide-react";
@@ -39,6 +40,9 @@ export function EventCard({ event, compact = false, atRisk = false }: EventCardP
 
         <div className="flex items-center gap-2 flex-wrap">
           <StatusBadge status={event.status} />
+          <Badge variant={trackOf(event) === "private" ? "orange" : "muted"}>
+            {trackLabel(trackOf(event))}
+          </Badge>
           {atRisk && <Badge variant="danger">At Risk</Badge>}
         </div>
 

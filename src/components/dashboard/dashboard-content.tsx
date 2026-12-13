@@ -27,6 +27,9 @@ import { Filters } from "@/components/dashboard/filters";
 import { DashboardMetrics } from "@/components/dashboard/metrics";
 import { RoiTrendsCard } from "@/components/dashboard/roi-trends-card";
 import { AnalyticsDashboard } from "@/components/dashboard/analytics-dashboard";
+import { MuseumSnapshot } from "@/components/dashboard/museum-snapshot";
+import { trackOf } from "@/lib/museum";
+import type { EventTrack } from "@/types/database";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -49,14 +52,18 @@ const viewOptions = [
   { id: "analytics" as const, label: "Analytics", icon: BarChart3 },
 ];
 
+type TrackFilter = "all" | EventTrack;
+
 export function DashboardContent({
   initialEvents,
   initialChecklistStats,
   initialAggregates,
+  sponsorshipValue,
 }: {
   initialEvents: Event[];
   initialChecklistStats: ChecklistStats;
   initialAggregates: DashboardAggregates;
+  sponsorshipValue: number;
 }) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -69,6 +76,9 @@ export function DashboardContent({
     rawView === "calendar" || rawView === "list" || rawView === "analytics"
       ? rawView
       : "kanban";
+  const rawTrack = searchParams.get("track");
+  const trackFilter: TrackFilter =
+    rawTrack === "public" || rawTrack === "private" ? rawTrack : "all";
 
   const [search, setSearch] = useState("");
   const [locationKeyFilter, setLocationKeyFilter] = useState("");
@@ -133,16 +143,18 @@ export function DashboardContent({
       const matchesLocation =
         !locationKeyFilter || event.location_key === locationKeyFilter;
       const matchesOwner = !ownerFilter || event.owner === ownerFilter;
-      return matchesSearch && matchesLocation && matchesOwner;
+      const matchesTrack = trackFilter === "all" || trackOf(event) === trackFilter;
+      return matchesSearch && matchesLocation && matchesOwner && matchesTrack;
     });
-  }, [events, search, locationKeyFilter, ownerFilter]);
+  }, [events, search, locationKeyFilter, ownerFilter, trackFilter]);
 
-  const hasFilters = !!(search.trim() || locationKeyFilter || ownerFilter);
+  const hasFilters = !!(search.trim() || locationKeyFilter || ownerFilter || trackFilter !== "all");
 
   function clearFilters() {
     setSearch("");
     setLocationKeyFilter("");
     setOwnerFilter("");
+    pushDashboard({ track: "all" });
   }
 
   async function handleStatusChange(eventId: string, newStatus: EventStatus) {
@@ -163,12 +175,20 @@ export function DashboardContent({
     }
   }
 
+  function pushDashboard(next: { view?: ViewType; track?: TrackFilter }) {
+    const params = new URLSearchParams(searchParams.toString());
+    const view = next.view ?? currentView;
+    const track = next.track ?? trackFilter;
+    if (view === "kanban") params.delete("view");
+    else params.set("view", view);
+    if (track === "all") params.delete("track");
+    else params.set("track", track);
+    const query = params.toString();
+    router.push(query ? `/dashboard?${query}` : "/dashboard");
+  }
+
   function setView(view: ViewType) {
-    if (view === "kanban") {
-      router.push("/dashboard");
-    } else {
-      router.push(`/dashboard?view=${view}`);
-    }
+    pushDashboard({ view });
   }
 
   function handleExportCsv() {
@@ -186,20 +206,20 @@ export function DashboardContent({
         ? "Date-driven planning across every active event."
         : currentView === "list"
           ? "A compact table for scanning owners, venues, and status."
-          : "Drag events through planning, execution, and completion.";
+          : "Public consumer nights and private 1903 holds, on the same planning board.";
 
   return (
     <div className="space-y-8">
       <PageHeader
         kicker={
           currentView === "analytics"
-            ? "Analytics"
-            : "Event command center"
+            ? "Performance"
+            : "1903 Events OS"
         }
         title={
           currentView === "analytics"
             ? "Analytics"
-            : "Events Dashboard"
+            : "Museum program"
         }
         description={viewDescription}
         actions={
@@ -219,6 +239,31 @@ export function DashboardContent({
           </div>
         }
       />
+
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            ["all", "All tracks"],
+            ["public", "Public / Consumer"],
+            ["private", "Private / 1903"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => pushDashboard({ track: id })}
+            className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+              trackFilter === id
+                ? "bg-harley-orange text-white"
+                : "border border-border-subtle bg-surface-overlay/70 text-harley-text-muted hover:text-harley-text"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <MuseumSnapshot events={events} sponsorshipValue={sponsorshipValue} />
 
       {currentView !== "analytics" && (
         <DashboardMetrics

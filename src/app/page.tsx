@@ -11,19 +11,19 @@ export default function Home() {
       <div className="w-full max-w-3xl space-y-10 py-14 text-center">
         <header className="animate-page-in space-y-5">
           <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-harley-orange">
-            Milwaukee HQ · Event operations
+            Harley-Davidson Museum · 1903 Events
           </p>
           <div className="flex flex-col items-center gap-5 sm:flex-row sm:justify-center sm:gap-5">
             <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-harley-orange/25 bg-harley-orange/10 shadow-[var(--shadow-card)]">
               <Zap className="h-8 w-8 text-harley-orange" aria-hidden />
             </span>
             <h1 className="font-display-heading text-4xl font-bold tracking-tight text-harley-text md:text-5xl">
-              Harley Event Dashboard
+              1903 Events OS
             </h1>
           </div>
           <p className="mx-auto max-w-xl text-lg text-harley-text-muted">
-            Plan execution, synchronize teams, and close the loop with attendance and ROI in one
-            command surface.
+            Strategy, guest experience, and private 1903 holds in one command surface for the
+            Museum Events Lead.
           </p>
         </header>
 
@@ -31,28 +31,28 @@ export default function Home() {
           <Card hover variant="glass" padding="lg" className="border-border-subtle">
             <LayoutGrid className="mb-3 h-7 w-7 text-harley-orange" aria-hidden />
             <h2 className="font-display-heading text-base font-semibold text-harley-text">
-              Kanban board
+              Two pipelines
             </h2>
             <p className="mt-1 text-sm text-harley-text-muted">
-              Drag events across planning lanes with readiness signals wired in.
+              Switch between public consumer nights and private 1903 events without losing the board.
             </p>
           </Card>
           <Card hover variant="glass" padding="lg" className="border-border-subtle">
             <Calendar className="mb-3 h-7 w-7 text-harley-orange" aria-hidden />
             <h2 className="font-display-heading text-base font-semibold text-harley-text">
-              Calendar runway
+              Campus spaces
             </h2>
             <p className="mt-1 text-sm text-harley-text-muted">
-              Visualize timelines to prevent conflicts across venues and teams.
+              See the Garage, Rumble, Motor Bar, and the 1903 Bridge before a date collides.
             </p>
           </Card>
           <Card hover variant="glass" padding="lg" className="border-border-subtle">
             <Zap className="mb-3 h-7 w-7 text-harley-orange" aria-hidden />
             <h2 className="font-display-heading text-base font-semibold text-harley-text">
-              Live mode
+              Guest night
             </h2>
             <p className="mt-1 text-sm text-harley-text-muted">
-              Distraction-free execution tooling for dealers on the showroom floor.
+              Live mode stays checklist-first when the floor is open and the guests are in the building.
             </p>
           </Card>
         </div>

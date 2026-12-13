@@ -10,6 +10,7 @@ import {
   parseDashboardAggregatesJson,
 } from "@/lib/dashboard-aggregates";
 import { Loader2 } from "lucide-react";
+import { listSponsors } from "@/lib/sponsors";
 
 function currentYearMonth(): string {
   const d = new Date();
@@ -40,6 +41,16 @@ export default async function DashboardPage() {
       return parseDashboardAggregatesJson({});
     }),
   ]);
+
+  const sponsorRollup = sessionOrgId
+    ? await listSponsors(supabase, sessionOrgId).catch(() => ({
+        sponsors: [],
+        schemaReady: false,
+      }))
+    : { sponsors: [], schemaReady: false };
+  const sponsorshipValue = sponsorRollup.sponsors
+    .filter((sponsor) => sponsor.status !== "prospect")
+    .reduce((sum, sponsor) => sum + sponsor.value, 0);
 
   const checklistStatsKey = active
     .map((e) => {
@@ -73,6 +84,7 @@ export default async function DashboardPage() {
         initialEvents={active}
         initialChecklistStats={initialChecklistStats}
         initialAggregates={initialAggregates}
+        sponsorshipValue={sponsorshipValue}
       />
     </Suspense>
   );

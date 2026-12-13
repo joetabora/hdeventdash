@@ -198,6 +198,7 @@ export async function createEvent(
     onedrive_link?: string;
     user_id: string;
     event_type?: EventType | null;
+    event_track?: "public" | "private" | null;
     planned_budget?: number | null;
     actual_budget?: number | null;
     event_goals?: string | null;
@@ -252,6 +253,9 @@ export async function createEvent(
   }
   if (event.playbook_marketing != null) {
     extra.playbook_marketing = event.playbook_marketing;
+  }
+  if (event.event_track === "public" || event.event_track === "private") {
+    extra.event_track = event.event_track;
   }
 
   if (Object.keys(extra).length > 0) {

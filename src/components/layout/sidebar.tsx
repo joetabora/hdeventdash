@@ -28,6 +28,9 @@ import {
   Store,
   Wallet,
   Radio,
+  Handshake,
+  MapPin,
+  Users,
 } from "lucide-react";
 
 const eventViewItems = [
@@ -38,6 +41,9 @@ const eventViewItems = [
 ];
 
 const operationsItems = [
+  { href: "/sponsorships", label: "Sponsorships", icon: Handshake },
+  { href: "/venues", label: "Venues", icon: MapPin },
+  { href: "/team", label: "Team", icon: Users },
   { href: "/budget", label: "Budget", icon: Wallet },
   { href: "/ops-feed", label: "Ops Feed", icon: Radio },
 ];
@@ -98,13 +104,13 @@ function SidebarDealershipSwitcher() {
   return (
     <div className="mx-3 rounded-xl border border-border-subtle bg-surface-base/45 p-3 shadow-[var(--shadow-card)] backdrop-blur-sm">
       <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-harley-text-muted">
-        Active dealership
+        Organization
       </p>
       <p
         className="mt-1 truncate text-sm font-semibold text-harley-text"
         title={currentOrganization?.name ?? undefined}
       >
-        {currentOrganization?.name ?? "No dealership"}
+        {currentOrganization?.name ?? "No organization"}
       </p>
       {otherDealerships.length > 0 ? (
         <div className="mt-3 space-y-1">
@@ -228,7 +234,7 @@ export function Sidebar({ mobileOpen, onClose }: SidebarProps) {
           mobileOpen && "translate-x-0"
         )}
       >
-        <div className="flex h-14 shrink-0 items-center justify-between border-b border-border-subtle px-5">
+        <div className="flex min-h-16 shrink-0 items-center justify-between border-b border-border-subtle px-5 py-3">
           <SidebarLogoLink onClick={onClose} />
           <button
             type="button"
@@ -287,7 +293,7 @@ export function Sidebar({ mobileOpen, onClose }: SidebarProps) {
         <div className="mt-auto shrink-0 space-y-3 border-t border-border-subtle pb-4 pt-3">
           <SidebarDealershipSwitcher />
           <p className="px-5 text-center text-[10px] text-harley-text-muted/50">
-            Harley Event Dashboard v1.0
+            1903 Events OS
           </p>
         </div>
       </aside>

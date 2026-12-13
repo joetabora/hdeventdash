@@ -14,6 +14,7 @@ import { Card } from "@/components/ui/card";
 import { DaysUntilEvent } from "@/components/events/days-until";
 import { DuplicateEventButton } from "@/components/events/duplicate-event-button";
 import { formatUsd } from "@/lib/format-currency";
+import { trackLabel, trackOf } from "@/lib/museum";
 import { formatEngagementGoalLine } from "@/lib/playbook-marketing";
 import {
   ArrowLeft,
@@ -94,6 +95,7 @@ export type EventDetailHeaderStandardProps = {
   playbookPhaseNav?: ReactNode;
   /** Opens / scrolls inline planning notes (standard header only). */
   onOpenPlanningNotes?: () => void;
+  partnerLabels?: string[];
 };
 
 export type EventDetailHeaderProps =
@@ -315,6 +317,31 @@ export function EventDetailHeader(props: EventDetailHeaderProps) {
                   · Checklist {checklistCompleted}/{checklistTotal}
                 </span>
               </span>
+            </div>
+
+            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-lg border border-border-subtle bg-surface-base/50 px-3 py-2">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-harley-orange">Track</p>
+                <p className="mt-0.5 text-sm text-harley-text">{trackLabel(trackOf(event))}</p>
+              </div>
+              <div className="rounded-lg border border-border-subtle bg-surface-base/50 px-3 py-2">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-harley-orange">Venue</p>
+                <p className="mt-0.5 text-sm text-harley-text">{event.location?.trim() || "Unassigned"}</p>
+              </div>
+              <div className="rounded-lg border border-border-subtle bg-surface-base/50 px-3 py-2">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-harley-orange">Readiness</p>
+                <p className="mt-0.5 text-sm text-harley-text">
+                  {planningPercentage}% planning · {formatUsd(Number(event.planned_budget) || 0)} planned
+                </p>
+              </div>
+              <div className="rounded-lg border border-border-subtle bg-surface-base/50 px-3 py-2">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-harley-orange">Partners</p>
+                <p className="mt-0.5 text-sm text-harley-text">
+                  {props.partnerLabels && props.partnerLabels.length > 0
+                    ? props.partnerLabels.join(", ")
+                    : "None linked"}
+                </p>
+              </div>
             </div>
           </div>
 

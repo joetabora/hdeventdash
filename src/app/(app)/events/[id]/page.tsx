@@ -15,6 +15,7 @@ import {
   budgetMonthToDbDate,
 } from "@/lib/budgets";
 import { getActiveEventVendors } from "@/lib/vendors";
+import { sponsorNamesForEvent } from "@/lib/sponsors";
 import type { Event, EventVendorWithVendor } from "@/types/database";
 import { eventDetailBundleFingerprint } from "@/lib/event-detail-bundle-fingerprint";
 import { EventDetailClient } from "./event-detail-client";
@@ -64,6 +65,7 @@ export default async function EventDetailPage({
     ).catch(() => []),
     getSwapMeetSpots(supabase, id).catch(() => []),
   ]);
+  const partnerLabels = await sponsorNamesForEvent(supabase, id);
 
   const org =
     memberships.find(
@@ -97,6 +99,7 @@ export default async function EventDetailPage({
       initialSwapMeetSpots={initialSwapMeetSpots}
       initialOrgMarketingArtFormUrl={org?.marketing_art_form_url ?? null}
       initialOrganizationName={org?.name ?? null}
+      partnerLabels={partnerLabels}
     />
   );
 }

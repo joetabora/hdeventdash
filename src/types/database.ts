@@ -59,6 +59,53 @@ export const EVENT_TYPES: { value: EventType; label: string }[] = [
   { value: "other", label: "Other" },
 ];
 
+/** Museum programming track. Independent of analytics `event_type`. */
+export type EventTrack = "public" | "private";
+
+export const EVENT_TRACKS: {
+  value: EventTrack;
+  label: string;
+  hint: string;
+}[] = [
+  {
+    value: "public",
+    label: "Public / Consumer",
+    hint: "Bike nights, demo rides, festivals, riding experiences, community activations",
+  },
+  {
+    value: "private",
+    label: "Private / 1903",
+    hint: "Weddings, corporate meetings, social gatherings, client rentals",
+  },
+];
+
+export type SponsorStatus = "prospect" | "active" | "renewal";
+
+export const SPONSOR_STATUSES: { value: SponsorStatus; label: string }[] = [
+  { value: "prospect", label: "Prospect" },
+  { value: "active", label: "Active" },
+  { value: "renewal", label: "Renewal" },
+];
+
+export interface Sponsor {
+  id: string;
+  organization_id: string;
+  name: string;
+  status: SponsorStatus;
+  /** Annual or event commitment in USD. */
+  value: number;
+  contact_name: string;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SponsorEventLink {
+  event_id: string;
+  event_name: string;
+  role: string;
+}
+
 export interface Event {
   id: string;
   organization_id: string;
@@ -91,6 +138,8 @@ export interface Event {
   roi_event_cost?: number | null;
   /** Analytics segment (optional until migration) */
   event_type?: EventType | null;
+  /** Public consumer vs private 1903 programming (optional until migration). */
+  event_track?: EventTrack | null;
   /** Planned / actual spend (optional until budgets migration) */
   planned_budget?: number | null;
   actual_budget?: number | null;

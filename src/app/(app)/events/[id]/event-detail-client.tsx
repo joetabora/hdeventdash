@@ -82,6 +82,7 @@ export type EventDetailClientProps = {
   /** Org default SPM / art form URL (optional). */
   initialOrgMarketingArtFormUrl?: string | null;
   initialOrganizationName?: string | null;
+  partnerLabels?: string[];
 };
 
 function phaseContentClass(active: PlaybookPhaseId, panel: PlaybookPhaseId) {
@@ -101,6 +102,7 @@ export function EventDetailClient({
   initialSwapMeetSpots,
   initialOrgMarketingArtFormUrl = null,
   initialOrganizationName = null,
+  partnerLabels = [],
 }: EventDetailClientProps) {
   const [playbookPhase, setPlaybookPhase] = useState<PlaybookPhaseId>("define");
   const [planningNotesExpandNonce, setPlanningNotesExpandNonce] =
@@ -314,6 +316,7 @@ export function EventDetailClient({
             budgetSummaryForEventMonth={c.budgetSummaryForEventMonth}
             playbookPhaseNav={playbookNav}
             onOpenPlanningNotes={openPlanningNotes}
+            partnerLabels={partnerLabels}
           />
 
           <EventPlanningNotesPanel

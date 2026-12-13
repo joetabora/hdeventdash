@@ -58,7 +58,7 @@ function LoginPageInner() {
               <Zap className="h-6 w-6 text-harley-orange" aria-hidden />
             </span>
             <span className="font-display-heading text-2xl font-semibold tracking-tight text-harley-text">
-              Harley Events
+              1903 Events OS
             </span>
           </Link>
           <div className="mt-10 max-w-xl animate-page-in animate-stagger-1">
@@ -66,19 +66,19 @@ function LoginPageInner() {
               Event operations
             </p>
             <h1 className="mt-3 font-display-heading text-4xl font-semibold leading-tight text-harley-text">
-              Plan, track, and recap every dealership event from one command view.
+              Plan public museum nights and private 1903 events from one command view.
             </h1>
             <div className="mt-8 grid max-w-lg gap-3">
               <div className="flex items-center gap-3 rounded-xl border border-border-subtle bg-surface-overlay/75 p-4 shadow-[var(--shadow-card)]">
                 <CalendarCheck className="h-5 w-5 shrink-0 text-harley-orange" aria-hidden />
                 <span className="text-sm text-harley-text-muted">
-                  Keep status, budgets, tasks, vendors, and ROI signals aligned.
+                  Public nights, private 1903 holds, sponsors, and venues on one board.
                 </span>
               </div>
               <div className="flex items-center gap-3 rounded-xl border border-border-subtle bg-surface-overlay/75 p-4 shadow-[var(--shadow-card)]">
                 <ShieldCheck className="h-5 w-5 shrink-0 text-harley-success" aria-hidden />
                 <span className="text-sm text-harley-text-muted">
-                  Dealership-scoped access routes each showroom to the right playbook.
+                  Museum access stays scoped to the organization you sign in with.
                 </span>
               </div>
             </div>
@@ -90,7 +90,7 @@ function LoginPageInner() {
             <Link href="/" className="inline-flex items-center gap-2">
               <Zap className="h-8 w-8 text-harley-orange" aria-hidden />
               <span className="font-display-heading text-2xl font-semibold tracking-tight text-harley-text">
-                Harley Events
+                1903 Events OS
               </span>
             </Link>
           </div>

@@ -64,10 +64,13 @@ function BrandRow() {
       ) : (
         <Zap className="h-6 w-6 shrink-0 text-harley-orange" aria-hidden />
       )}
-      <span
-        className={`font-display-heading text-lg font-semibold tracking-tight text-harley-text ${pending ? "opacity-80" : ""}`}
-      >
-        Harley Events
+      <span className={`min-w-0 leading-tight ${pending ? "opacity-80" : ""}`}>
+        <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-harley-orange">
+          H-D Museum
+        </span>
+        <span className="block font-display-heading text-base font-semibold tracking-tight text-harley-text">
+          1903 Events OS
+        </span>
       </span>
     </>
   );

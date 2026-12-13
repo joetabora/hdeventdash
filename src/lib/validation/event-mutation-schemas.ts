@@ -42,6 +42,7 @@ const MEDIA_TAG_VALUES = MEDIA_TAGS.map((t) => t.value) as [
 
 export const eventStatusSchema = z.enum(EVENT_STATUS_VALUES);
 export const eventTypeSchema = z.enum(EVENT_TYPE_VALUES);
+export const eventTrackSchema = z.enum(["public", "private"]);
 export const checklistSectionSchema = z.enum(CHECKLIST_SECTION_VALUES);
 export const documentTagSchema = z.enum(DOCUMENT_TAG_VALUES);
 export const mediaTagSchema = z.enum(MEDIA_TAG_VALUES);
@@ -58,6 +59,7 @@ export const eventCreateSchema = z
     description: z.string().max(20000).default(""),
     onedrive_link: z.string().max(2000).optional(),
     event_type: z.union([eventTypeSchema, z.null()]).optional(),
+    event_track: eventTrackSchema.optional(),
     planned_budget: z.union([moneyNonneg, z.null()]).optional(),
     actual_budget: z.union([moneyNonneg, z.null()]).optional(),
     event_goals: z.union([z.string().max(20000), z.null()]).optional(),
@@ -111,6 +113,7 @@ export const eventManagerPatchSchema = z
     roi_bike_sales_revenue: z.union([moneyNonneg, z.null()]).optional(),
     roi_event_cost: z.union([moneyNonneg, z.null()]).optional(),
     event_type: z.union([eventTypeSchema, z.null()]).optional(),
+    event_track: eventTrackSchema.optional(),
     planned_budget: z.union([moneyNonneg, z.null()]).optional(),
     actual_budget: z.union([moneyNonneg, z.null()]).optional(),
     event_goals: z.union([z.string().max(20000), z.null()]).optional(),
